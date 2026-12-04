@@ -144,8 +144,12 @@ The wire contract has one authority: a public package in continuity, `github.com
 - **Sync or convergence.** No host receives another host's memories into its own database.
 - **Authority.** Throughline mirrors. A retraction on host A says nothing about host B; disagreement across hosts is expected.
 - **Memory history.** Throughline holds each host's current memories, nothing older.
-- **Multi-user.** One throughline serves one person's hosts; another person runs their own.
+- **Multi-user or user isolation.** One throughline serves one person's hosts; another person runs their own. Throughline does not distinguish OS users on a registered machine: everything that host's continuity holds, including every transcript under that user's Claude Code directory, is mirrored and readable by every registered host.
 - **Scope modeling.** Origin host plus content is enough for the agent.
+
+## Posture
+
+Throughline complements continuity. Where it runs and which machines register are the user's call. This design states what throughline stores and who can read it; whether that fits a given security posture is for the user to decide.
 
 ## Deferred: injecting other hosts' memories at SessionStart
 
