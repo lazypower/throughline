@@ -19,6 +19,7 @@ Goal: the user names the hosts they run Claude on, and an agent enrolls them all
 - **Host version reporting** (`v1 candidate`). Reconcile sends the continuity version and embedder, and status shows skew across hosts. Version skew is the main long-term maintenance cost; reuse continuity's skew-detection pattern (`internal/hooks/skew_detect.go`), and have the server accept the previous contract version.
 - **Export** (`later`). `throughline export` writes one tarball of all mirrors and transcripts. It gives the user their data in one piece without reading the data directory.
 - **Transcript pruning by age** (`later`). Drop transcripts older than a set age. Only worth building if storage growth hurts.
+- **Stale-host cleanup** (`later`). `throughline forget --stale <age>` removes mirrors not seen in N days. Saves forgetting retired and reimaged machines one at a time.
 - **Embedding model change** (`later`). Re-embed from mirror text at startup when the model changes, copying continuity's vector-identity lock. Lets the model improve without hosts doing anything.
 
 Decided, not a feature: **no throughline UI**. continuity's UI is the human surface; a fleet view, if wanted, goes there through the API.

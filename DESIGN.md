@@ -109,13 +109,15 @@ Two credentials, each with one job:
 
 `revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints.
 
+Register machines, not sessions. Ephemeral hosts (cloud agent sessions, CI runners, scratch VMs) do not register; each would mint a new `host_id` and leave a dead mirror. Reimaged or retired machines leave stale mirrors too, visible by last-seen in `throughline status` and `HealthPanel` and removed with `forget`.
+
 **Authorization**, three rules:
 
 - A host writes only its own mirror.
 - A host writes a transcript only if the `session_id` is new or the host uploaded it first.
 - Any registered host reads everything: search, show, and every host's transcripts. That is the point of the service.
 
-**Deploy.** `throughline serve`: one binary, all state in one data directory.
+**Deploy.** `throughline serve` on an always-on machine on the user's local network: one binary, all state in one data directory. A host off that network, such as a laptop away from home, cannot reach throughline and runs local-only, which best effort already covers. Exposing it beyond the LAN (VPN, ACLs) is a deployment choice that does not change this design, and is deferred.
 
 ## Security
 
@@ -131,7 +133,7 @@ Does not protect against:
 - a registered host reading everything, by design;
 - anyone holding the enrollment token, who can register under any `host_id`, including an existing one, and take over its mirror;
 - anyone with the server's disk;
-- network observers: throughline speaks plain HTTP, so run it behind TLS or on an encrypted private network.
+- a LAN observer: throughline speaks plain HTTP, so anyone watching LAN traffic could see tokens. Tokens exist to keep casual intruders out of a home network, and that exposure is accepted for this threat model. TLS in front remains an option.
 
 ## Contract and continuity changes
 
@@ -142,7 +144,7 @@ The wire contract has one authority: a public package in continuity, `github.com
 - **Sync or convergence.** No host receives another host's memories into its own database.
 - **Authority.** Throughline mirrors. A retraction on host A says nothing about host B; disagreement across hosts is expected.
 - **Memory history.** Throughline holds each host's current memories, nothing older.
-- **Multi-user.** One person's hosts, with no roles beyond the three authorization rules.
+- **Multi-user.** One throughline serves one person's hosts; another person runs their own.
 - **Scope modeling.** Origin host plus content is enough for the agent.
 
 ## Deferred: injecting other hosts' memories at SessionStart
