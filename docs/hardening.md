@@ -4,7 +4,7 @@ Throughline serves one person's machines on a home network. Its tokens keep casu
 
 ## Secure defaults
 
-The app does these with no operator action. They are implementation requirements, listed in [contract.md](contract.md#secure-defaults).
+The app does these with no operator action. They are implementation requirements, listed in [spec/contract.md](spec/contract.md#secure-defaults).
 
 - **Private data directory.** `throughline serve` creates the data directory 0700 and token files 0600, and refuses to start if either is group- or world-accessible.
 - **Explicit listen address.** `serve` requires `--listen <addr:port>` and has no default. Binding `0.0.0.0` is allowed but must be typed, so a machine with several interfaces is never exposed by accident.

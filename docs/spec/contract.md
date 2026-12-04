@@ -1,6 +1,6 @@
-# Throughline contract
+# Contract spec
 
-Companion to [DESIGN.md](../DESIGN.md).
+Wire contract, secure defaults, and the changes continuity needs. Companion to [DESIGN.md](../../DESIGN.md); host-qualified URIs are defined in [agent-orientation.md](agent-orientation.md) and registration in [lifecycle.md](lifecycle.md).
 
 ## Wire contract
 
@@ -14,9 +14,15 @@ The wire contract has one authority: a public package in continuity, `github.com
 - **Search:** `POST /v1/search` with `{query, limit}`, returning `{hosts, hits}`: `hosts` is `[{hostname, last_seen}]` for the hosts searched, and each hit is `{host_id, hostname, last_seen, uri, category, l0, score, source_session}`, where `uri` is host-qualified. The caller's own mirror is excluded.
 - The hash function, encoders, decoders, and golden fixtures. Both repos run their live encoders against the goldens, so a drifting client fails CI.
 
+## Authorization
+
+- A host writes only its own mirror (`/v1/manifest`, `/v1/memories`).
+- A host writes a transcript only if the `session_id` is new or the host uploaded it first.
+- Any registered host reads everything: search, show, hosts, and every transcript.
+
 ## Secure defaults
 
-Throughline enforces these with no operator action; [hardening.md](hardening.md) explains them.
+Throughline enforces these with no operator action; [hardening.md](../hardening.md) explains them.
 
 - Data directory created 0700, token files 0600; `serve` refuses to start if either is group- or world-accessible.
 - `serve` requires `--listen <addr:port>`; there is no default address.
@@ -36,20 +42,7 @@ Throughline enforces these with no operator action; [hardening.md](hardening.md)
 5. Merge remote hits in `handleSearch`, not the engine; `search` gains `local_only`. `show` resolves `mem://@` URIs through throughline and gains `transcript: true`: local file first, else throughline's copy downloaded to `~/.cache/continuity/transcripts/` (directory 0700, files 0600), after checking `source_session` is a UUID.
 6. Move the model2vec embedder out of `internal/engine` so throughline can import it.
 7. The contract package above.
-8. SessionStart injects the static orientation block from DESIGN.md when registered; no network call. The MCP `search` description gains one sentence on other hosts, and its output gains a remote-results header listing the hosts searched with last-seen times.
+8. SessionStart injects the static orientation block when registered, with no network call; the MCP `search` description and output change as specified in [agent-orientation.md](agent-orientation.md).
 9. UI: host badge and read-only remote cards in `MemoryCard`; scope toggle in `SearchPanel` (this host or all hosts, default all); a throughline block in `HealthPanel` with registration status, last reconcile and what it pushed, and each other host's last-seen time. `TreeBrowser` stays local.
 
 No new tables and no changes to write paths.
-
-## Host-qualified URIs
-
-Local URIs are always `mem://{user|agent}/<category>/<slug>` with slugs limited to `[a-z0-9_-]`, parsed by splitting on `/`, so `mem://@<hostname>/...` cannot collide with one. Hostnames can repeat, since a wiped host returns under its old name. Throughline builds the qualified URIs: the most recently seen host gets `@<hostname>`, older ones `@<hostname>~<first 8 of host_id>`.
-
-## Registration steps
-
-`continuity register throughline <url> <enrollment-token>`:
-
-1. creates `host_id` in continuity's database if absent;
-2. sends `host_id` and hostname with the enrollment token; throughline issues an API token, replacing any earlier one for that `host_id`;
-3. writes the URL and API token to continuity's config (mode 0600) only after the server confirms; the enrollment token is not stored;
-4. reconciles at once and prints the result, for example `pushed 850 memories, queued 709 transcripts`.

@@ -33,6 +33,6 @@ Decided, not a feature: **no throughline UI**. continuity's UI is the human surf
 
 ## For the human
 
-- **Promoted corrections, human-approved** (`needs design`, v2 or v3). The user marks a feedback memory "applies everywhere" in continuity's UI, throughline serves that set, and SessionStart injects it. Human approval answers the authorization and retraction objections in [Deferred](../DESIGN.md#deferred-injecting-other-hosts-memories-at-sessionstart): un-promoting removes it everywhere.
+- **Promoted corrections, human-approved** (`needs design`, v2 or v3). The user marks a feedback memory "applies everywhere" in continuity's UI, throughline serves that set, and SessionStart injects it. Human approval answers the authorization and retraction objections in [ADR-004](adr/ADR-004-no-remote-injection-at-sessionstart.md): un-promoting removes it everywhere.
 - **Weekly digest** (`later`). A page of what all hosts learned this week. Cheap once the changes feed exists.
 - **Transcript viewer** (`later`). Open the conversation behind a memory in continuity's UI. Easier for a human than grepping JSONL.
