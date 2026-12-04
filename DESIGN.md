@@ -156,4 +156,6 @@ Considered: inject other hosts' profile and feedback at SessionStart so a correc
 
 ## Open questions
 
+Ideas beyond this design, not committed to, live in [docs/roadmap.md](docs/roadmap.md).
+
 1. A continuity database copied to a second machine carries the same `host_id`, and the two hosts overwrite one mirror. Rare enough to document rather than solve.
