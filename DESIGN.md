@@ -94,7 +94,7 @@ Transcripts
 
 Two credentials, each with one job:
 
-- **Enrollment token.** One per server. The first `throughline serve` generates it, stores it in the data directory, and prints the registration command; `throughline token` prints it again. It is used only to register. `throughline rotate-enrollment` replaces it without touching registered hosts.
+- **Enrollment token.** One per server. The first `throughline serve` generates it, stores it in the data directory, and prints the registration command when run from a terminal; `throughline token` prints it again. It is used only to register. `throughline rotate-enrollment` replaces it without touching registered hosts.
 - **Host API token.** One per host. Issued at registration and bound to that `host_id`; throughline stores only its hash. Every other request carries it as a bearer header, and throughline derives the caller's `host_id` from it.
 
 `continuity register throughline <url> <enrollment-token>` creates the `host_id` if absent, trades the enrollment token for a host API token, saves URL and API token only after the server confirms, and reconciles at once.
@@ -107,7 +107,7 @@ Two credentials, each with one job:
 | Server disk lost | New enrollment token; each host registers again, and reconcile refills its mirror. Transcripts refill from hosts that still have them. |
 | `continuity unregister throughline` | Removes the config. Server data stays until `forget`. |
 
-`revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints.
+`status`, `revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints.
 
 Register machines, not sessions. Ephemeral hosts (cloud agent sessions, CI runners, scratch VMs) do not register; each would mint a new `host_id` and leave a dead mirror. Reimaged or retired machines leave stale mirrors too, visible by last-seen in `throughline status` and `HealthPanel` and removed with `forget`.
 
@@ -117,7 +117,7 @@ Register machines, not sessions. Ephemeral hosts (cloud agent sessions, CI runne
 - A host writes a transcript only if the `session_id` is new or the host uploaded it first.
 - Any registered host reads everything: search, show, and every host's transcripts. That is the point of the service.
 
-**Deploy.** `throughline serve` on an always-on machine on the user's local network: one binary, all state in one data directory. A host off that network, such as a laptop away from home, cannot reach throughline and runs local-only, which best effort already covers. Exposing it beyond the LAN (VPN, ACLs) is a deployment choice that does not change this design, and is deferred.
+**Deploy.** `throughline serve --listen <addr:port>` on an always-on machine on the user's local network: one binary, all state in one data directory. A host off that network, such as a laptop away from home, cannot reach throughline and runs local-only, which best effort already covers. Exposing it beyond the LAN (VPN, ACLs) is a deployment choice that does not change this design, and is deferred.
 
 ## Security
 
@@ -132,8 +132,12 @@ Does not protect against:
 
 - a registered host reading everything, by design;
 - anyone holding the enrollment token, who can register under any `host_id`, including an existing one, and take over its mirror;
-- anyone with the server's disk;
-- a LAN observer: throughline speaks plain HTTP, so anyone watching LAN traffic could see tokens. Tokens exist to keep casual intruders out of a home network, and that exposure is accepted for this threat model. TLS in front remains an option.
+- a registered host writing misleading memories or transcripts that other hosts' agents read; they arrive labeled as another host's view and as data;
+- anyone with the server's disk or root on the server;
+- a registered host claiming another session's transcript id before its owner uploads it;
+- a LAN observer: throughline speaks plain HTTP, so anyone watching LAN traffic could capture a host token and use it as that host until it is revoked. Tokens exist to keep casual intruders out of a home network, and that exposure is accepted for this threat model. TLS in front remains an option.
+
+Secure defaults and operator steps are in [docs/hardening.md](docs/hardening.md).
 
 ## Contract and continuity changes
 
