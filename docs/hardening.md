@@ -89,13 +89,13 @@ ufw (rules match in order, so the allow comes first):
 sudo ufw allow from 192.168.1.0/24 to any port 8770 proto tcp && sudo ufw deny 8770/tcp
 ```
 
-firewalld (the default zone rejects ports not opened, so the allow is the only rule needed):
+firewalld (priorities make the allow match before the reject, whatever the zone's default target):
 
 ```bash
-sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=192.168.1.0/24 port port=8770 protocol=tcp accept' && sudo firewall-cmd --reload
+sudo firewall-cmd --permanent --add-rich-rule='rule priority="-2" family="ipv4" source address="192.168.1.0/24" port port="8770" protocol="tcp" accept' && sudo firewall-cmd --permanent --add-rich-rule='rule priority="-1" port port="8770" protocol="tcp" reject' && sudo firewall-cmd --reload
 ```
 
-Afterward, `sudo ufw status` or `sudo firewall-cmd --list-all --zone="$(firewall-cmd --get-zone-of-interface=<lan-interface>)"` should show no other rule opening 8770; on firewalld, add `--zone=<that zone>` to the command above if the LAN interface is not in the default zone.
+Afterward, `sudo ufw status numbered` or `sudo firewall-cmd --list-rich-rules` should show the allow before the deny or reject.
 
 If the server has a fixed LAN address, binding to it (`--listen 192.168.1.10:8770`) instead of `0.0.0.0` keeps the port off every other interface too.
 
@@ -104,9 +104,11 @@ If the server has a fixed LAN address, binding to it (`--listen 192.168.1.10:877
 Transcripts are stored as plaintext. Check, don't build:
 
 ```bash
-fdesetup status            # macOS: "FileVault is On."
-lsblk -s -o NAME,TYPE "$(findmnt -no SOURCE -T /var/lib/throughline)" | grep crypt   # Linux: prints a line if the data directory sits on LUKS
+fdesetup status                      # macOS: "FileVault is On."
+df /var/lib/throughline; lsblk -o NAME,TYPE,MOUNTPOINTS   # Linux
 ```
+
+On Linux, find the mount point `df` reports in the `lsblk` tree and confirm a `crypt` device sits above it.
 
 On macOS, turning FileVault on takes minutes. On Linux, encryption is usually chosen at install; if it's off, a stolen disk exposes everything, as listed under accepted risks.
 
@@ -147,6 +149,6 @@ These match [DESIGN.md's Security section](../DESIGN.md#security).
 - A registered host can write misleading memories or transcripts that other hosts' agents read. They arrive labeled as another host's view and as data, not instructions.
 - Anyone holding the enrollment token can register under any `host_id` and take over its mirror.
 - A registered host can upload a transcript under another session's id before its real owner does; the first uploader owns it.
-- Anyone with the server's disk, or root on the server, reads everything.
+- Root on the server reads everything.
 - Without TLS, a LAN observer can capture a host token and use it to read everything and write that host's mirror until it is revoked.
 - An unencrypted server disk exposes transcripts if the machine is stolen.

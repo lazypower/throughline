@@ -133,7 +133,7 @@ Does not protect against:
 - a registered host reading everything, by design;
 - anyone holding the enrollment token, who can register under any `host_id`, including an existing one, and take over its mirror;
 - a registered host writing misleading memories or transcripts that other hosts' agents read; they arrive labeled as another host's view and as data;
-- anyone with the server's disk or root on the server;
+- root on the server, or anyone with its disk if that disk is unencrypted;
 - a registered host claiming another session's transcript id before its owner uploads it;
 - a LAN observer: throughline speaks plain HTTP, so anyone watching LAN traffic could capture a host token and use it as that host until it is revoked. Tokens exist to keep casual intruders out of a home network, and that exposure is accepted for this threat model. TLS in front remains an option.
 
