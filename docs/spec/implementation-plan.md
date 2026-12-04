@@ -69,7 +69,7 @@ Scenario, each step asserted:
 - It is an active repo. Every change sits behind the `[throughline]` config section; absent means off.
 - Existing tests stay green, including the e2e tests built on `internal/testharness`, the migration fixtures, and the retrieval goldens.
 - Its CLAUDE.md requires devbox for tooling and constrains hooks: exit code 0 is success, 1 is a non-blocking error, 2 feeds stderr to Claude. Reconcile and uploads never run inside a hook.
-- Its CI pins Go 1.24 through `setup-go` and gates on `gofmt -l .`; this repo's devbox pins Go 1.26. New continuity code must build on 1.24.
+- Go version: continuity's `go.mod` is the single authority (`go 1.27.4`); devbox pins the same toolchain and every CI workflow reads it through `go-version-file: go.mod`. This repo matches: `go.mod` and devbox both pin 1.27.4. CI also gates on `gofmt -l .`.
 - M0 creates continuity's first public packages. Keep them minimal; everything else stays in `internal/`.
 
 ## Out of scope for v1
