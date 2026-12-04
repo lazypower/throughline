@@ -12,6 +12,7 @@ Read [DESIGN.md](DESIGN.md) before changing anything. Then go to the doc that ow
 | [docs/spec/contract.md](docs/spec/contract.md) | Endpoints, authorization rules, secure defaults, changes continuity needs |
 | [docs/spec/lifecycle.md](docs/spec/lifecycle.md) | Credentials, registration, lifecycle events, admin commands |
 | [docs/spec/agent-orientation.md](docs/spec/agent-orientation.md) | What the agent sees: SessionStart text, search output, `show`, host-qualified URIs |
+| [docs/spec/implementation-plan.md](docs/spec/implementation-plan.md) | Build order, acceptance checks per milestone, continuity-go risks |
 | [docs/hardening.md](docs/hardening.md) | Secure defaults, operator steps, accepted risks |
 | [docs/roadmap.md](docs/roadmap.md) | Ideas, not commitments. Nothing there is built until it moves into a spec |
 
