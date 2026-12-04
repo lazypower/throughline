@@ -1,0 +1,182 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356?lastModified=1795371335"
+    },
+    "go@1.26": {
+      "last_modified": "2026-12-01T01:59:09Z",
+      "resolved": "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd#go_1_26",
+      "source": "devbox-search",
+      "version": "1.26.11",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/srnzsqargnbzkbsbqs71radq2fw4szk2-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/srnzsqargnbzkbsbqs71radq2fw4szk2-go-1.26.11"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3842m1xgygzk62y8w1cqjay5v615hldb-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/3842m1xgygzk62y8w1cqjay5v615hldb-go-1.26.11"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/8jjc86fhha5zzkh9swk8azwf5f3xn9sq-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/8jjc86fhha5zzkh9swk8azwf5f3xn9sq-go-1.26.11"
+        }
+      }
+    },
+    "golangci-lint@latest": {
+      "last_modified": "2026-12-01T01:59:09Z",
+      "resolved": "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd#golangci-lint",
+      "source": "devbox-search",
+      "version": "2.15.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1kwgryilqhzwky8iw74cw6y3hi75xhd8-golangci-lint-2.15.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/1kwgryilqhzwky8iw74cw6y3hi75xhd8-golangci-lint-2.15.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/35ibh3w3frjg2r6pjbp7p0z8kz9y7z8j-golangci-lint-2.15.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/35ibh3w3frjg2r6pjbp7p0z8kz9y7z8j-golangci-lint-2.15.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3p6asfx18dd1s4kzc0apj0y862dy3shz-golangci-lint-2.15.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/3p6asfx18dd1s4kzc0apj0y862dy3shz-golangci-lint-2.15.0"
+        }
+      }
+    },
+    "sqlite@latest": {
+      "last_modified": "2026-12-01T01:59:09Z",
+      "resolved": "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd#sqlite",
+      "source": "devbox-search",
+      "version": "3.54.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/dvanfwmr5284wkvw3pbgm8g0cswig22y-sqlite-3.54.0-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/lxfwz5jl5j33b0wqmrxa8vdsckf0l4kf-sqlite-3.54.0-man",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/6dgyd6saphaxqxyypq04imsp1zdjlnxa-sqlite-3.54.0-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/g5ynxckliq6z45n24x5w4p862ihy232m-sqlite-3.54.0-doc"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/yqmf6bcnn7aq61546hi5vrb37sma2a7y-sqlite-3.54.0"
+            }
+          ],
+          "store_path": "/nix/store/dvanfwmr5284wkvw3pbgm8g0cswig22y-sqlite-3.54.0-bin"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/i6fk2nqxjy27jdsbz6k3z7h2wzmx4181-sqlite-3.54.0-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/v2ilp7zrw0r5v8vrbadi8x0fdfndlr00-sqlite-3.54.0-man",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/r42x85g6jp9gl2ba3nyiclq69z879b57-sqlite-3.54.0-debug"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/za57q1bhb74ykcad7r5x3hp93lyrssb6-sqlite-3.54.0-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/m702pjbs20004ygzf6nl3wpl24kawpqi-sqlite-3.54.0-doc"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/4yv62kymda63nmnsc762inf3ahv1blcm-sqlite-3.54.0"
+            }
+          ],
+          "store_path": "/nix/store/i6fk2nqxjy27jdsbz6k3z7h2wzmx4181-sqlite-3.54.0-bin"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/79pmwzd5ic5q6vw0d99mg6arps0yyzlj-sqlite-3.54.0-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/v6zd2i98fmcdkzvg96zqp5lz475rw38g-sqlite-3.54.0-man",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/xxnrab5ygjs96h822960w63dlnzrgqkl-sqlite-3.54.0-debug"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/bpiag5fh1wg3jj20haymv5cpfrnw57ab-sqlite-3.54.0-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/9n97nazgndkxvyjrwp5g965q61wbcw9n-sqlite-3.54.0-doc"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/ylydwkhiq08ipqmw3xwdd6zivd9vbr7p-sqlite-3.54.0"
+            }
+          ],
+          "store_path": "/nix/store/79pmwzd5ic5q6vw0d99mg6arps0yyzlj-sqlite-3.54.0-bin"
+        }
+      }
+    }
+  }
+}

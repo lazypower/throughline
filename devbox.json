@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.0/.schema/devbox.schema.json",
+  "packages": [
+    "go@1.26",
+    "golangci-lint@latest",
+    "sqlite@latest"
+  ],
+  "shell": {
+    "scripts": {
+      "build": "go build ./...",
+      "test":  "go test -race ./...",
+      "vet":   "go vet ./...",
+      "lint":  "golangci-lint run ./...",
+      "check": [
+        "go vet ./...",
+        "golangci-lint run ./...",
+        "go test -race ./..."
+      ]
+    }
+  }
+}
