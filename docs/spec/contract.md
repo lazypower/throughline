@@ -6,13 +6,14 @@ Wire contract, secure defaults, and the changes continuity needs. Companion to [
 
 The wire contract has one authority: a public package in continuity, `github.com/lazypower/continuity/throughline`, which this repo imports, so the two sides cannot drift. Every request except `GET /healthz` carries `Authorization: Bearer <token>`: the enrollment token for register, the host API token for everything else. Write paths carry no `host_id`; the token decides whose mirror changes. It owns:
 
-- **Register:** `POST /v1/register` with `{host_id, hostname}`, returning `{api_token}`.
-- **Reconcile:** `POST /v1/manifest` with `{uri: hash}`, returning `{need, dropped}`; then `PUT /v1/memories` with bodies `{uri, category, l0, l1, l2, source_session, updated_at}`.
+- **Register:** `POST /v1/register` with `{host_id, hostname}`, returning `{api_token}`. `host_id` is a lowercase UUID; `hostname` is letters, digits, dots, and hyphens.
+- **Reconcile:** `POST /v1/manifest` with `{uri: hash}`, returning `{need, dropped}`; then `PUT /v1/memories` with `{memories}`, each `{uri, category, l0, l1, l2, source_session, updated_at}`. The hash is SHA-256 over category, L0, L1, L2, and `source_session`, each prefixed with its 64-bit big-endian length, in lowercase hex.
 - **Show:** `GET /v1/memory?uri=<host-qualified uri>` returning the full body.
 - **Transcripts:** `POST /v1/transcripts/manifest` returning `{need}`; `PUT` and `GET /v1/transcripts/{session_id}`.
-- **Hosts:** `GET /v1/hosts` returning `{hostname, last_seen}` per registered host, for `HealthPanel`.
+- **Hosts:** `GET /v1/hosts` returning `{hosts}`, each `{hostname, last_seen}`, for `HealthPanel`.
 - **Search:** `POST /v1/search` with `{query, limit}`, returning `{hosts, hits}`: `hosts` is `[{hostname, last_seen}]` for the hosts searched, and each hit is `{host_id, hostname, last_seen, uri, category, l0, score, source_session}`, where `uri` is host-qualified. The caller's own mirror is excluded.
-- The hash function, encoders, decoders, and golden fixtures. Both repos run their live encoders against the goldens, so a drifting client fails CI.
+- **Errors:** every non-2xx response except 413 carries `{error}`.
+- The hash function, encoders, decoders, and golden fixtures. Decoders validate every message and ignore unknown fields. The goldens ship in `throughline/golden`; continuity pins its encoders against them and throughline replays them through its handlers, so a drifting side fails CI.
 
 ## Authorization
 
@@ -29,7 +30,7 @@ Throughline enforces these with no operator action; [hardening.md](../hardening.
 - Tokens are 32 random bytes, compared in constant time, and never logged; host tokens are stored only as SHA-256 hashes, and logs redact `Authorization`.
 - Body limits: manifest 8 MiB, memory batch 16 MiB, transcript 256 MiB. A declared length over the limit gets 413 at once; otherwise reads stop at the limit and the request fails.
 - Timeouts: headers 10 s, body 10 min, idle connections 2 min.
-- `session_id` must be a UUID before it reaches the filesystem.
+- `session_id` must be a canonical lowercase UUID before it reaches the filesystem.
 - The enrollment token is printed only to a terminal, never to logs.
 - `GET /healthz` is the only unauthenticated endpoint and returns `ok` with no version or host detail.
 
