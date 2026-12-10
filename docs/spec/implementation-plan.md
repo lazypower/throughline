@@ -8,7 +8,7 @@ M0 lands first. **M1 and M2 run in parallel once M0 has landed**; they share not
 
 ### M0: contract package (continuity-go)
 
-Touches: new public packages `throughline/` and, if [ADR-006](../adr/ADR-006-export-model2vec-embedder.md) is accepted, `embed/`; `internal/engine` re-pointed at `embed/`.
+Touches: new public packages `throughline/` and `embed/` ([ADR-006](../adr/ADR-006-export-model2vec-embedder.md)); `internal/engine` re-pointed at `embed/`.
 
 - Wire types for every endpoint in [contract.md](contract.md), the manifest hash, encoders, and decoders.
 - Golden fixtures for each request and response, and tests that run the live encoders against them (not only fixture-against-schema).

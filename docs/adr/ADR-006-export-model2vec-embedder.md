@@ -1,6 +1,6 @@
 # ADR-006: Export continuity's model2vec embedder as a public package
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Deciders:** Chuck (product), Claude (analysis)
 
@@ -21,7 +21,7 @@ Throughline never compares its vectors with a host's: it embeds both the mirrors
 
 ## Decision
 
-Move the model2vec backend, the `Embedder` interface, and `normalize` from `internal/engine` to a public package in continuity (proposed path `github.com/lazypower/continuity/embed`). `internal/engine` imports it, so continuity's behavior and tests do not change. Throughline imports it alongside the contract package and keeps its own identity record in its data directory, following continuity's lock pattern.
+Move the model2vec backend, the `Embedder` interface, and `normalize` from `internal/engine` to a public package in continuity (`github.com/lazypower/continuity/embed`). `internal/engine` imports it, so continuity's behavior and tests do not change. Throughline imports it alongside the contract package and keeps its own identity record in its data directory, following continuity's lock pattern.
 
 ## Alternatives considered
 

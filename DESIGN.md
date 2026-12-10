@@ -113,7 +113,7 @@ Throughline complements continuity. Where it runs and which machines register ar
 - [ADR-003: Throughline mirrors and holds no authority](docs/adr/ADR-003-mirror-without-authority.md): one-way replication, per-host retraction.
 - [ADR-004: No remote memory injection at SessionStart](docs/adr/ADR-004-no-remote-injection-at-sessionstart.md): search instead of injection, and the promoted-corrections option.
 - [ADR-005: Scope and deployment](docs/adr/ADR-005-scope-and-deployment.md): one user, machines not sessions, home network, no throughline UI.
-- [ADR-006: Export continuity's model2vec embedder](docs/adr/ADR-006-export-model2vec-embedder.md) (proposed): one embedder, imported rather than copied.
+- [ADR-006: Export continuity's model2vec embedder](docs/adr/ADR-006-export-model2vec-embedder.md): one embedder, imported rather than copied.
 - [spec/implementation-plan.md](docs/spec/implementation-plan.md): milestones, acceptance checks, and continuity-go risks.
 - [spec/contract.md](docs/spec/contract.md): endpoints, secure defaults, and the changes continuity needs.
 - [spec/lifecycle.md](docs/spec/lifecycle.md): credentials, register steps, lifecycle table, admin commands.
