@@ -1,0 +1,7 @@
+version: "2"
+
+linters:
+  exclusions:
+    presets:
+      # Unchecked Close, Rollback, Remove, and similar cleanup calls.
+      - std-error-handling

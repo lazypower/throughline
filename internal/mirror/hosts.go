@@ -1,0 +1,194 @@
+package mirror
+
+import (
+	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/lazypower/throughline/internal/datadir"
+)
+
+// Host is a registered host.
+type Host struct {
+	HostID   string
+	Hostname string
+	// Label is how other hosts address this one in URIs: the hostname for the
+	// most recently seen host with that name, hostname~<first 8 of host_id>
+	// for older ones.
+	Label        string
+	RegisteredAt time.Time
+	LastSeen     time.Time
+	Revoked      bool
+	Memories     int
+}
+
+// Register issues a new API token for hostID, replacing any earlier one, and
+// records the hostname. A host that registers again keeps its mirror.
+func (m *Mirror) Register(ctx context.Context, hostID, hostname string) (string, error) {
+	token, err := datadir.NewToken("tlh_")
+	if err != nil {
+		return "", err
+	}
+	now := m.timestamp()
+	_, err = m.db.ExecContext(ctx, `
+		INSERT INTO hosts (host_id, hostname, token_hash, registered_at, last_seen)
+		VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (host_id) DO UPDATE SET
+			hostname = excluded.hostname,
+			token_hash = excluded.token_hash,
+			last_seen = excluded.last_seen`,
+		hostID, hostname, hashToken(token), now, now)
+	if err != nil {
+		return "", fmt.Errorf("register host: %w", err)
+	}
+	return token, nil
+}
+
+// Authenticate returns the host_id a host API token belongs to and records
+// that the host was seen.
+func (m *Mirror) Authenticate(ctx context.Context, token string) (string, error) {
+	if token == "" {
+		return "", ErrUnauthorized
+	}
+	want := hashToken(token)
+	var hostID, stored string
+	err := m.db.QueryRowContext(ctx,
+		`SELECT host_id, token_hash FROM hosts WHERE token_hash = ?`, want).Scan(&hostID, &stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrUnauthorized
+	}
+	if err != nil {
+		return "", fmt.Errorf("authenticate: %w", err)
+	}
+	if !TokensEqual(stored, want) {
+		return "", ErrUnauthorized
+	}
+	if _, err := m.db.ExecContext(ctx,
+		`UPDATE hosts SET last_seen = ? WHERE host_id = ?`, m.timestamp(), hostID); err != nil {
+		return "", fmt.Errorf("record last seen: %w", err)
+	}
+	return hostID, nil
+}
+
+// TokensEqual compares two token strings in constant time. Every token
+// comparison in throughline goes through it.
+func TokensEqual(a, b string) bool {
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
+}
+
+// hashToken is how host tokens are stored: SHA-256 in hex. Tokens are 32
+// random bytes, so they need no slow hash.
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+// Hosts lists every registered host, most recently seen first.
+func (m *Mirror) Hosts(ctx context.Context) ([]Host, error) {
+	rows, err := m.db.QueryContext(ctx, `
+		SELECT h.host_id, h.hostname, h.registered_at, h.last_seen, h.token_hash IS NULL,
+			(SELECT COUNT(*) FROM memories WHERE memories.host_id = h.host_id)
+		FROM hosts h`)
+	if err != nil {
+		return nil, fmt.Errorf("list hosts: %w", err)
+	}
+	defer rows.Close()
+
+	var hosts []Host
+	for rows.Next() {
+		var h Host
+		var registered, seen string
+		if err := rows.Scan(&h.HostID, &h.Hostname, &registered, &seen, &h.Revoked, &h.Memories); err != nil {
+			return nil, fmt.Errorf("scan host: %w", err)
+		}
+		h.RegisteredAt, h.LastSeen = parseTime(registered), parseTime(seen)
+		hosts = append(hosts, h)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list hosts: %w", err)
+	}
+	assignLabels(hosts)
+	return hosts, nil
+}
+
+// assignLabels sorts hosts most recently seen first and labels them: the
+// first host with each hostname gets the bare name, later ones get the name
+// plus the first 8 characters of their host_id.
+func assignLabels(hosts []Host) {
+	sort.SliceStable(hosts, func(i, j int) bool {
+		if !hosts[i].LastSeen.Equal(hosts[j].LastSeen) {
+			return hosts[i].LastSeen.After(hosts[j].LastSeen)
+		}
+		return hosts[i].HostID < hosts[j].HostID
+	})
+	taken := map[string]bool{}
+	for i := range hosts {
+		h := &hosts[i]
+		if taken[h.Hostname] {
+			h.Label = h.Hostname + "~" + h.HostID[:8]
+		} else {
+			h.Label = h.Hostname
+			taken[h.Hostname] = true
+		}
+	}
+}
+
+// FindHost resolves a selector to one host: a host_id or a label. A bare
+// hostname is the label of the most recently seen host with that name.
+func (m *Mirror) FindHost(ctx context.Context, selector string) (Host, error) {
+	hosts, err := m.Hosts(ctx)
+	if err != nil {
+		return Host{}, err
+	}
+	for _, h := range hosts {
+		if h.HostID == selector || h.Label == selector {
+			return h, nil
+		}
+	}
+	return Host{}, fmt.Errorf("%w: %s", ErrNotFound, selector)
+}
+
+// Revoke invalidates a host's API token. Its mirror stays searchable.
+func (m *Mirror) Revoke(ctx context.Context, selector string) (Host, error) {
+	h, err := m.FindHost(ctx, selector)
+	if err != nil {
+		return Host{}, err
+	}
+	if _, err := m.db.ExecContext(ctx, `UPDATE hosts SET token_hash = NULL WHERE host_id = ?`, h.HostID); err != nil {
+		return Host{}, fmt.Errorf("revoke host: %w", err)
+	}
+	h.Revoked = true
+	return h, nil
+}
+
+// Forget deletes a host, its token, and its mirror. Transcripts it uploaded
+// stay, still owned by its host_id.
+func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
+	h, err := m.FindHost(ctx, selector)
+	if err != nil {
+		return Host{}, err
+	}
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Host{}, fmt.Errorf("forget host: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // no-op after Commit
+	for _, stmt := range []string{
+		`DELETE FROM memories WHERE host_id = ?`,
+		`DELETE FROM hosts WHERE host_id = ?`,
+	} {
+		if _, err := tx.ExecContext(ctx, stmt, h.HostID); err != nil {
+			return Host{}, fmt.Errorf("forget host: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return Host{}, fmt.Errorf("forget host: %w", err)
+	}
+	return h, nil
+}

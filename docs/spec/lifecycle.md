@@ -29,11 +29,11 @@ Registration, recovery, and admin commands. Companion to [DESIGN.md](../../DESIG
 
 ## Admin commands
 
-`status`, `revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints.
+`status`, `revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints. Every command takes `--data-dir` (default `~/.throughline`). `<host>` is a hostname, a label such as `laptop~a71c04d2`, or a `host_id`; a bare hostname names the most recently seen host with that name.
 
 - **`status`**: each host with its last-seen time.
 - **`revoke <host>`**: invalidates that host's API token; its mirror stays searchable until `forget`.
-- **`forget <host>`**: deletes that host's mirror. Whether it also deletes transcripts that host uploaded is an open question in DESIGN.md.
+- **`forget <host>`**: deletes that host's mirror and token. Transcripts it uploaded stay; whether `forget` should delete them is an open question in DESIGN.md.
 - **`token`**: prints the current enrollment token.
 - **`rotate-enrollment`**: replaces the enrollment token. Registered hosts keep working; only new registrations need the new token.
 

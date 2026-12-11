@@ -4,6 +4,14 @@ Cross-host, read-only memory search for [continuity](https://github.com/lazypowe
 
 Design: [DESIGN.md](DESIGN.md). Decisions: [docs/adr/](docs/adr/). Specs: [docs/spec/](docs/spec/). Hardening: [docs/hardening.md](docs/hardening.md). Ideas, not commitments: [docs/roadmap.md](docs/roadmap.md).
 
+## Running
+
+```bash
+throughline serve --listen 192.168.1.10:8770 --data-dir /var/lib/throughline
+```
+
+The first start creates the data directory and an enrollment token, and downloads the embedding model (about 32 MB) unless `models/potion-retrieval-32M/` already holds `model.safetensors` and `tokenizer.json`. `throughline token` prints the token for `continuity register throughline <url> <token>`. Run `throughline help` for the admin commands, and see [docs/hardening.md](docs/hardening.md) before exposing the port.
+
 ## Development
 
 All tooling comes from devbox.
