@@ -10,7 +10,7 @@ Design: [DESIGN.md](DESIGN.md). Decisions: [docs/adr/](docs/adr/). Specs: [docs/
 throughline serve --listen 192.168.1.10:8770 --data-dir /var/lib/throughline
 ```
 
-The first start creates the data directory and an enrollment token, and downloads the embedding model (about 32 MB) unless `models/potion-retrieval-32M/` already holds `model.safetensors` and `tokenizer.json`. `throughline token` prints the token for `continuity register throughline <url> <token>`. Run `throughline help` for the admin commands, and see [docs/hardening.md](docs/hardening.md) before exposing the port.
+The first start creates the data directory and an enrollment token, and downloads the embedding model (about 32 MB) unless `models/potion-retrieval-32M/` already holds `model.safetensors` and `tokenizer.json`. `throughline token` prints the token for `continuity register throughline <url> <token>`. Run `throughline help` for the admin commands, or `throughline console` for an interactive view of hosts, mirrors, and the enrollment token, and see [docs/hardening.md](docs/hardening.md) before exposing the port.
 
 ## Development
 

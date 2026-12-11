@@ -29,13 +29,15 @@ Registration, recovery, and admin commands. Companion to [DESIGN.md](../../DESIG
 
 ## Admin commands
 
-`status`, `revoke`, `forget`, `token`, and `rotate-enrollment` are local commands against the data directory, not API endpoints. Every command takes `--data-dir` (default `~/.throughline`). `<host>` is a hostname, a label such as `laptop~a71c04d2`, or a `host_id`; a bare hostname names the most recently seen host with that name.
+`status`, `revoke`, `forget`, `token`, `rotate-enrollment`, and `console` are local commands against the data directory, not API endpoints. Every command takes `--data-dir` (default `~/.throughline`). `<host>` is a hostname, a label such as `laptop~a71c04d2`, or a `host_id`; a bare hostname names the most recently seen host with that name.
 
 - **`status`**: each host with its last-seen time.
 - **`revoke <host>`**: invalidates that host's API token; its mirror stays searchable until `forget`.
 - **`forget <host>`**: deletes that host's mirror and token. Transcripts it uploaded stay; whether `forget` should delete them is an open question in DESIGN.md.
 - **`token`**: prints the current enrollment token.
 - **`rotate-enrollment`**: replaces the enrollment token. Registered hosts keep working; only new registrations need the new token.
+- **`console`**: a full-screen terminal view of the same operations ([ADR-007](../adr/ADR-007-admin-console.md)): the hosts table, a detail pane per host, revoke, forget, and rotate-enrollment behind a confirmation, the enrollment token on request, and read-only search across every mirror. It refreshes every 2 seconds and works while `serve` runs. It needs a terminal; scripts use the commands above.
+- Flags may come before or after `<host>`.
 
 ## Edge cases
 

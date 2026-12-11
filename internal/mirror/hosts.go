@@ -11,6 +11,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/lazypower/continuity/throughline"
 	"github.com/lazypower/throughline/internal/datadir"
 )
 
@@ -191,4 +192,67 @@ func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
 		return Host{}, fmt.Errorf("forget host: %w", err)
 	}
 	return h, nil
+}
+
+// HostDetail is what the admin console shows for one host beyond its row in
+// Hosts.
+type HostDetail struct {
+	Categories      []CategoryCount // most memories first
+	Transcripts     int             // transcripts this host uploaded first
+	TranscriptBytes int64
+	Recent          []throughline.Memory // most recently updated first
+}
+
+// CategoryCount is the number of a host's memories in one category.
+type CategoryCount struct {
+	Category string
+	Count    int
+}
+
+// HostDetail returns hostID's memories by category, the transcripts it owns,
+// and its recent most recently updated memories.
+func (m *Mirror) HostDetail(ctx context.Context, hostID string, recent int) (HostDetail, error) {
+	var d HostDetail
+	rows, err := m.db.QueryContext(ctx, `
+		SELECT category, COUNT(*) FROM memories WHERE host_id = ?
+		GROUP BY category ORDER BY COUNT(*) DESC, category`, hostID)
+	if err != nil {
+		return d, fmt.Errorf("host detail: %w", err)
+	}
+	for rows.Next() {
+		var c CategoryCount
+		if err := rows.Scan(&c.Category, &c.Count); err != nil {
+			rows.Close()
+			return d, fmt.Errorf("host detail: %w", err)
+		}
+		d.Categories = append(d.Categories, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return d, fmt.Errorf("host detail: %w", err)
+	}
+
+	if err := m.db.QueryRowContext(ctx, `
+		SELECT COUNT(*), COALESCE(SUM(size), 0) FROM transcripts WHERE owner = ?`, hostID).
+		Scan(&d.Transcripts, &d.TranscriptBytes); err != nil {
+		return d, fmt.Errorf("host detail: %w", err)
+	}
+
+	rows, err = m.db.QueryContext(ctx, `
+		SELECT uri, category, l0, source_session, updated_at FROM memories
+		WHERE host_id = ? ORDER BY updated_at DESC, uri LIMIT ?`, hostID, recent)
+	if err != nil {
+		return d, fmt.Errorf("host detail: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var mem throughline.Memory
+		var updated string
+		if err := rows.Scan(&mem.URI, &mem.Category, &mem.L0, &mem.SourceSession, &updated); err != nil {
+			return d, fmt.Errorf("host detail: %w", err)
+		}
+		mem.UpdatedAt = parseTime(updated)
+		d.Recent = append(d.Recent, mem)
+	}
+	return d, rows.Err()
 }

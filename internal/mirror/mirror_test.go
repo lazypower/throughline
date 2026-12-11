@@ -414,3 +414,36 @@ func TestDatabaseCreatedPrivate(t *testing.T) {
 		}
 	}
 }
+
+func TestHostDetail(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	f.register(t, hostB, "laptop")
+	older, newer, other := mem("mem://user/a", "alpha"), mem("mem://user/b", "bravo"), mem("mem://user/c", "charlie")
+	newer.UpdatedAt = older.UpdatedAt.Add(time.Hour)
+	other.Category = "events"
+	f.sync(t, hostA, older, newer, other)
+	f.sync(t, hostB, mem("mem://user/z", "zulu"))
+	if err := f.m.PutTranscript(ctx, hostA, sess1, strings.NewReader("hello")); err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := f.m.HostDetail(ctx, hostA, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Categories) != 2 || d.Categories[0] != (CategoryCount{"patterns", 2}) || d.Categories[1] != (CategoryCount{"events", 1}) {
+		t.Errorf("categories = %+v", d.Categories)
+	}
+	if d.Transcripts != 1 || d.TranscriptBytes != 5 {
+		t.Errorf("transcripts = %d, %d bytes", d.Transcripts, d.TranscriptBytes)
+	}
+	if len(d.Recent) != 2 || d.Recent[0].URI != "mem://user/b" || !d.Recent[0].UpdatedAt.Equal(newer.UpdatedAt) {
+		t.Errorf("recent = %+v", d.Recent)
+	}
+
+	if d, err := f.m.HostDetail(ctx, hostC, 5); err != nil || len(d.Categories) != 0 || d.Transcripts != 0 {
+		t.Errorf("unknown host = %+v, %v", d, err)
+	}
+}

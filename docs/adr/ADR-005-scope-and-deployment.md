@@ -1,6 +1,6 @@
 # ADR-005: Scope and deployment
 
-- **Status:** Accepted
+- **Status:** Accepted; "No throughline UI" amended by [ADR-007](ADR-007-admin-console.md)
 - **Date:** 2026-12-04
 - **Deciders:** Chuck (product), Claude (analysis)
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/lazypower/continuity/embed"
 	"github.com/lazypower/throughline/internal/api"
+	"github.com/lazypower/throughline/internal/console"
 	"github.com/lazypower/throughline/internal/datadir"
 	"github.com/lazypower/throughline/internal/mirror"
 )
@@ -33,6 +34,7 @@ commands:
   forget <host>                delete a host and its mirror
   token                        print the enrollment token
   rotate-enrollment            replace the enrollment token
+  console                      interactive view of hosts, mirrors, and the token
 
 every command takes --data-dir (default ~/.throughline).
 <host> is a hostname, a label such as laptop~a71c04d2, or a host_id.
@@ -65,6 +67,14 @@ func run(args []string, stdout, stderr io.Writer) error {
 			return errors.New("serve requires --listen <addr:port>; there is no default address")
 		}
 		return serve(*dataDir, *listen, stdout, stderr)
+	case "console":
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if fs.NArg() != 0 {
+			return errors.New("console takes no arguments")
+		}
+		return runConsole(*dataDir)
 	case "status", "token", "rotate-enrollment":
 		if err := fs.Parse(args); err != nil {
 			return err
@@ -245,7 +255,41 @@ func admin(cmd, dataDir, host string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(stdout, "Forgot %s (%s) and its %d memories. Transcripts it uploaded remain.\n", h.Label, h.HostID, h.Memories)
+		fmt.Fprintf(stdout, "Forgot %s (%s) and %s. Transcripts it uploaded remain.\n", h.Label, h.HostID, memories(h.Memories))
 	}
 	return nil
+}
+
+// runConsole opens the admin console on this terminal. Search needs the
+// embedding model, which serve fetches into the data directory; without it
+// the console runs with search off rather than downloading anything.
+func runConsole(dataDir string) error {
+	if _, err := os.Stat(dataDir); err != nil {
+		return fmt.Errorf("data directory: %w", err)
+	}
+	dir, _, err := datadir.Open(dataDir)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var embedder embed.Embedder
+	if e, err := embed.LoadModel2VecEmbedder(filepath.Join(dir.ModelsPath(), embed.Model2VecModelName)); err == nil {
+		embedder = e
+	}
+	m, err := mirror.Open(ctx, dir.DatabasePath(), dir.TranscriptsPath(), embedder)
+	if err != nil {
+		return err
+	}
+	defer m.Close()
+	return console.Run(ctx, m, dir, dataDir, embedder != nil, os.Stdin, os.Stdout)
+}
+
+// memories is "1 memory" or "n memories".
+func memories(n int) string {
+	if n == 1 {
+		return "1 memory"
+	}
+	return fmt.Sprintf("%d memories", n)
 }
