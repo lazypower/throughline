@@ -202,8 +202,8 @@ func TestGoldenReplay(t *testing.T) {
 
 	var hosts throughline.HostsResponse
 	h.call("GET", throughline.PathHosts, other, nil, &hosts)
-	if len(hosts.Hosts) != 2 {
-		t.Errorf("hosts = %+v", hosts)
+	if len(hosts.Hosts) != 1 || hosts.Hosts[0].Hostname != "workstation" {
+		t.Errorf("hosts = %+v, want only the other host", hosts)
 	}
 }
 

@@ -229,7 +229,9 @@ func (a *api) getTranscript(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 }
 
-func (a *api) hosts(w http.ResponseWriter, r *http.Request, _ string) {
+// hosts lists every other registered host; the caller is left out, as it is
+// from search.
+func (a *api) hosts(w http.ResponseWriter, r *http.Request, hostID string) {
 	hosts, err := a.mirror.Hosts(r.Context())
 	if err != nil {
 		a.fail(w, r, err)
@@ -237,6 +239,9 @@ func (a *api) hosts(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 	resp := throughline.HostsResponse{Hosts: make([]throughline.Host, 0, len(hosts))}
 	for _, h := range hosts {
+		if h.HostID == hostID {
+			continue
+		}
 		resp.Hosts = append(resp.Hosts, throughline.Host{Hostname: h.Hostname, LastSeen: h.LastSeen})
 	}
 	a.reply(w, resp)

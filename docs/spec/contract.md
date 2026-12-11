@@ -10,7 +10,7 @@ The wire contract has one authority: a public package in continuity, `github.com
 - **Reconcile:** `POST /v1/manifest` with `{uri: hash}`, returning `{need, dropped}`; then `PUT /v1/memories` with `{memories}`, each `{uri, category, l0, l1, l2, source_session, updated_at}`. The hash is SHA-256 over category, L0, L1, L2, and `source_session`, each prefixed with its 64-bit big-endian length, in lowercase hex.
 - **Show:** `GET /v1/memory?uri=<host-qualified uri>` returning the full body.
 - **Transcripts:** `POST /v1/transcripts/manifest` returning `{need}`; `PUT` and `GET /v1/transcripts/{session_id}`.
-- **Hosts:** `GET /v1/hosts` returning `{hosts}`, each `{hostname, last_seen}`, for `HealthPanel`.
+- **Hosts:** `GET /v1/hosts` returning `{hosts}`, each `{hostname, last_seen}`, for every registered host except the caller, for `HealthPanel`.
 - **Search:** `POST /v1/search` with `{query, limit}`, returning `{hosts, hits}`: `hosts` is `[{hostname, last_seen}]` for the hosts searched, and each hit is `{host_id, hostname, last_seen, uri, category, l0, score, source_session}`, where `uri` is host-qualified. The caller's own mirror is excluded.
 - **Errors:** every non-2xx response except 413 carries `{error}`.
 - The hash function, encoders, decoders, and golden fixtures. Decoders validate every message and ignore unknown fields. The goldens ship in `throughline/golden`; continuity pins its encoders against them and throughline replays them through its handlers, so a drifting side fails CI.
