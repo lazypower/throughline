@@ -3,7 +3,7 @@ module github.com/lazypower/throughline
 go 1.27.4
 
 require (
-	github.com/lazypower/continuity v0.11.1-0.20261211020738-418ad11f03aa
+	github.com/lazypower/continuity v0.11.1-0.20261211060621-b0cee02b09ac
 	modernc.org/sqlite v1.63.0
 )
 
