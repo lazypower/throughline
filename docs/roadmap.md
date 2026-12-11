@@ -22,6 +22,8 @@ Goal: the user names the hosts they run Claude on, and an agent enrolls them all
 - **Stale-host cleanup** (`later`). `throughline forget --stale <age>` removes mirrors not seen in N days. Saves forgetting retired and reimaged machines one at a time.
 - **Embedding model change** (`later`). Re-embed from mirror text at startup when the model changes, copying continuity's vector-identity lock. Lets the model improve without hosts doing anything.
 
+- **TUI for the admin commands** (`needs design`, UX polish). An interactive view over `status`, `revoke`, `forget`, and `rotate-enrollment` on the server's terminal. It conflicts with ADR-005's "no throughline UI" as written; building it needs a superseding ADR, or an accepted reading that a terminal front end to the local admin commands is not the fleet view ADR-005 rejects.
+
 Decided, not a feature: **no throughline UI**. continuity's UI is the human surface; a fleet view, if wanted, goes there through the API.
 
 ## Agent context
