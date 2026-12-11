@@ -197,7 +197,7 @@ func (s *server) wipe() {
 
 func (s *server) admin(args ...string) string {
 	s.t.Helper()
-	out, err := exec.Command(s.bin, append([]string{args[0], "--data-dir", s.dataDir}, args[1:]...)...).CombinedOutput()
+	out, err := s.tryAdmin(args...)
 	if err != nil {
 		s.t.Fatalf("throughline %s: %v\n%s", strings.Join(args, " "), err, out)
 	}
@@ -427,4 +427,59 @@ func contains(uris []string, want string) bool {
 		}
 	}
 	return false
+}
+
+func (s *server) tryAdmin(args ...string) (string, error) {
+	out, err := exec.Command(s.bin, append([]string{args[0], "--data-dir", s.dataDir}, args[1:]...)...).CombinedOutput()
+	return string(out), err
+}
+
+// tryAdminTrailing puts --data-dir after the positional arguments.
+func (s *server) tryAdminTrailing(args ...string) (string, error) {
+	out, err := exec.Command(s.bin, append(args, "--data-dir", s.dataDir)...).CombinedOutput()
+	return string(out), err
+}
+
+// callWithToken returns the status of an authenticated read made with token.
+func (s *server) callWithToken(token string) int {
+	s.t.Helper()
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, s.url()+"/v1/hosts", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+// hostID reads the host_id continuity created at registration.
+func (h *host) hostID() string {
+	h.t.Helper()
+	db, err := sql.Open("sqlite", h.dbPath()+"?_pragma=busy_timeout(5000)")
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer db.Close()
+	var id string
+	if err := db.QueryRow("SELECT value FROM mem_meta WHERE key = 'host_id'").Scan(&id); err != nil {
+		h.t.Fatalf("%s host_id: %v", h.name, err)
+	}
+	return id
+}
+
+var configToken = regexp.MustCompile(`(?m)^token\s*=\s*"([^"]+)"`)
+
+// apiToken reads the host API token from continuity's config.
+func (h *host) apiToken() string {
+	h.t.Helper()
+	b, err := os.ReadFile(filepath.Join(h.home, ".continuity", "config.toml"))
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	m := configToken.FindSubmatch(b)
+	if m == nil {
+		h.t.Fatalf("%s: no token in config", h.name)
+	}
+	return string(m[1])
 }

@@ -99,7 +99,8 @@ func TestAdminCommands(t *testing.T) {
 		t.Errorf("status after revoke = %q", out)
 	}
 
-	if _, err := runCmd(t, "forget", "--data-dir", dataDir, "workstation"); err != nil {
+	// Flags may follow the host.
+	if _, err := runCmd(t, "forget", "workstation", "--data-dir", dataDir); err != nil {
 		t.Fatal(err)
 	}
 	if out, _ := runCmd(t, "status", "--data-dir", dataDir); !strings.Contains(out, "No hosts registered.") {
@@ -107,6 +108,9 @@ func TestAdminCommands(t *testing.T) {
 	}
 	if _, err := runCmd(t, "forget", "--data-dir", dataDir, "workstation"); err == nil {
 		t.Error("forgetting an unknown host succeeded")
+	}
+	if _, err := runCmd(t, "forget", "--data-dir", dataDir, "a", "b"); err == nil {
+		t.Error("forget with two hosts succeeded")
 	}
 }
 

@@ -73,12 +73,14 @@ func run(args []string, stdout, stderr io.Writer) error {
 			return fmt.Errorf("%s takes no arguments", cmd)
 		}
 	case "revoke", "forget":
-		if err := fs.Parse(args); err != nil {
+		hosts, err := parseInterspersed(fs, args)
+		if err != nil {
 			return err
 		}
-		if fs.NArg() != 1 {
+		if len(hosts) != 1 {
 			return fmt.Errorf("%s takes one <host>", cmd)
 		}
+		return admin(cmd, *dataDir, hosts[0], stdout)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil
@@ -87,6 +89,22 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("unknown command %q", cmd)
 	}
 	return admin(cmd, *dataDir, fs.Arg(0), stdout)
+}
+
+// parseInterspersed parses flags on either side of positional arguments, so
+// `revoke laptop --data-dir x` works as well as `revoke --data-dir x laptop`.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var positional []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return positional, nil
+		}
+		positional = append(positional, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
 }
 
 func defaultDataDir() string {
