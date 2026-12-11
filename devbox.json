@@ -9,12 +9,14 @@
     "scripts": {
       "build": "go build ./...",
       "test":  "go test -race ./...",
-      "vet":   "go vet ./...",
-      "lint":  "golangci-lint run ./...",
+      "vet":   "go vet -tags e2e ./...",
+      "lint":  "golangci-lint run --build-tags e2e ./...",
+      "e2e":   "go test -tags e2e -count=1 -v ./e2e",
       "check": [
-        "go vet ./...",
-        "golangci-lint run ./...",
-        "go test -race ./..."
+        "go vet -tags e2e ./...",
+        "golangci-lint run --build-tags e2e ./...",
+        "go test -race ./...",
+        "go test -tags e2e -count=1 ./e2e"
       ]
     }
   }

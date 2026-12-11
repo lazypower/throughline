@@ -47,7 +47,7 @@ Everything runs through devbox. Don't install toolchains outside it.
 devbox run check
 ```
 
-`devbox run build`, `test`, `vet`, and `lint` run the pieces on their own.
+`devbox run build`, `test`, `vet`, `lint`, and `e2e` run the pieces on their own. `e2e` runs real continuity and throughline binaries through the multi-host scenario in the implementation plan; its first run downloads the model2vec model to the user cache directory.
 
 ## Docs
 
