@@ -37,7 +37,7 @@ Transcripts hold whatever the session saw, secrets included.
 
 None of this enters the host's database. Remote hits are shown, not stored.
 
-The server makes one outbound call of its own: on first start it downloads the embedding model from continuity's GitHub release into `models/`. No host data leaves the server that way.
+The server makes outbound calls of its own only on first start, when it downloads the embedding model's files from continuity's GitHub release into `models/`. No host data leaves the server that way.
 
 ## What the server stores
 
@@ -105,7 +105,7 @@ continuity sends only the messages above. These stay local:
 - Tags, relevance, access counts, and other memory metadata outside the fields listed above.
 - Retracted memories, including the summary continuity keeps locally after a retraction.
 - Session state, the extraction queue, metrics, and the SQLite file as a whole.
-- Project directory names and transcript paths.
-- Transcripts over 256 MiB, and memories with a malformed URI or empty category.
+- Transcript file paths. The transcripts themselves do record working directories and any paths a session touched, and those go to the server with them.
+- Transcripts over 256 MiB, and memories with a malformed URI or empty category. A transcript that grows past 256 MiB after an earlier upload leaves that earlier copy on the server.
 
 A host that never registers makes no network call to throughline at all.

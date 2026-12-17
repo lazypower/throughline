@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-labelledby="title desc">
   <title id="title">What moves between continuity hosts and throughline</title>
-  <desc id="desc">Three columns. On the left, host A pushes to the throughline server in the middle: its live memories, sent as a manifest and then only the bodies that changed, and its Claude Code session transcripts, upload only. Its continuity config, API token, and its observations, local vectors, tags and usage counts, retracted memories, and project paths stay on host A. The server keeps one mirror per host with a vector per memory, one transcript file per session, and a hosts table holding each hostname and a hash of its API token. On the right, host B sends the text of a search query, plus show and transcript requests. The server searches every mirror except host B's and replies with hits and full memories, and with transcript files that host B caches outside its database. A crossed-out edge from the server to host B's SQLite database marks that the server never writes into a host's database. Every registered host plays both roles.</desc>
+  <desc id="desc">Three columns. On the left, host A pushes to the throughline server in the middle: its live memories, sent as a manifest and then only the bodies that changed, and its Claude Code session transcripts, upload only. Its continuity config, API token, and its observations, local vectors, tags and usage counts, retracted memories, and transcript file paths stay on host A; transcript contents can still name paths. The server keeps one mirror per host with a vector per memory, one transcript file per session, and a hosts table holding each hostname and a hash of its API token. On the right, host B sends the text of a search query, plus show and transcript requests. The server searches every mirror except host B's and replies with hits and full memories, and with transcript files that host B caches outside its database. A crossed-out edge from the server to host B's SQLite database marks that the server never writes into a host's database. Every registered host plays both roles.</desc>
 
   <style>
     :root {
@@ -75,7 +75,7 @@
   <text class="t t-sub" x="110" y="311" text-anchor="middle">config and observations</text>
   <text class="t t-sub" x="110" y="328" text-anchor="middle">local vectors, tags</text>
   <text class="t t-sub" x="110" y="345" text-anchor="middle">retracted memories</text>
-  <text class="t t-sub" x="110" y="362" text-anchor="middle">project paths</text>
+  <text class="t t-sub" x="110" y="362" text-anchor="middle">transcript file paths</text>
 
   <!-- throughline server -->
   <rect class="box" x="310" y="50" width="180" height="340"/>
