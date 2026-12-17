@@ -29,7 +29,7 @@ The server needs no other services. It listens on one port (8770 by convention) 
 
 ```bash
 podman run -d --name throughline \
-  -p 8770:8770 \
+  -p 192.168.1.10:8770:8770 \
   -v throughline-data:/home/nonroot \
   ghcr.io/lazypower/throughline:latest
 ```
@@ -99,17 +99,17 @@ Admin commands run against the data directory, not over the network, and work wh
 
 ### Back up and restore
 
-The data directory holds everything: `throughline.db` (SQLite in WAL mode), `transcripts/`, `models/`, and `enrollment.token`. Stop the server before copying it, so the database and its WAL are consistent.
+The data directory holds everything: `throughline.db` (SQLite in WAL mode), `transcripts/`, `models/`, and `enrollment.token`. Stop the server before copying it, so the database and its WAL are consistent. The archive holds the enrollment token and every host's transcripts, so the commands below create it readable only by its owner.
 
 ```bash
 # binary under systemd
 sudo systemctl stop throughline
-sudo tar -C /var/lib -czpf throughline-backup.tar.gz throughline
+sudo sh -c 'umask 077 && tar -C /var/lib -czpf throughline-backup.tar.gz throughline'
 sudo systemctl start throughline
 
 # container
 podman stop throughline
-podman volume export throughline-data -o throughline-backup.tar
+(umask 077 && podman volume export throughline-data -o throughline-backup.tar)
 podman start throughline
 ```
 
@@ -120,7 +120,7 @@ A backup is a convenience, not a necessity. Without one, a fresh server issues a
 ### Upgrade
 
 1. Back up the data directory.
-2. Replace the binary or pull the new image (`podman pull ghcr.io/lazypower/throughline:<version>`).
+2. Replace the binary or pull the new image (`podman pull ghcr.io/lazypower/throughline:<version>`, where the image tag drops the `v`: release `v0.1.0` is image `0.1.0`).
 3. Restart. Hosts reconnect on their next reconcile; nothing changes on their side.
 
 Release notes say when a release needs a newer continuity on the hosts.
