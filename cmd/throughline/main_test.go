@@ -40,6 +40,13 @@ func TestServeRefusesSharedDataDir(t *testing.T) {
 	}
 }
 
+func TestVersion(t *testing.T) {
+	out, err := runCmd(t, "version")
+	if err != nil || out != "throughline dev\n" {
+		t.Fatalf("version = %q, %v; want %q", out, err, "throughline dev\n")
+	}
+}
+
 func TestUnknownCommand(t *testing.T) {
 	if _, err := runCmd(t, "frobnicate"); err == nil {
 		t.Error("unknown command succeeded")

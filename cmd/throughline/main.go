@@ -25,6 +25,10 @@ import (
 	"github.com/lazypower/throughline/internal/mirror"
 )
 
+// version is set at release build time with
+// -ldflags "-X main.version=<tag>".
+var version = "dev"
+
 const usage = `usage: throughline <command> [flags]
 
 commands:
@@ -35,6 +39,7 @@ commands:
   token                        print the enrollment token
   rotate-enrollment            replace the enrollment token
   console                      interactive view of hosts, mirrors, and the token
+  version                      print the version
 
 every command takes --data-dir (default ~/.throughline).
 <host> is a hostname, a label such as laptop~a71c04d2, or a host_id.
@@ -91,6 +96,9 @@ func run(args []string, stdout, stderr io.Writer) error {
 			return fmt.Errorf("%s takes one <host>", cmd)
 		}
 		return admin(cmd, *dataDir, hosts[0], stdout)
+	case "version", "--version":
+		fmt.Fprintln(stdout, "throughline", version)
+		return nil
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil

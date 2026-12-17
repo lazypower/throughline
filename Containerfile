@@ -4,13 +4,20 @@
 # `podman exec` need no --data-dir flag. A volume's own root takes the
 # runtime's mode, which the data directory check would refuse.
 
-FROM cgr.dev/chainguard/go:latest AS build
+# The build stage runs on the builder's native platform and cross-compiles
+# for the target, so a multi-arch build needs no emulation. Both BuildKit and
+# podman set BUILDPLATFORM, TARGETOS, and TARGETARCH.
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/go:latest AS build
+ARG TARGETOS
+ARG TARGETARCH
+ARG VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/throughline ./cmd/throughline
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/throughline ./cmd/throughline
 
 FROM cgr.dev/chainguard/static:latest
 COPY --from=build /out/throughline /usr/bin/throughline
