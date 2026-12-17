@@ -72,7 +72,7 @@ Get the token with `throughline token`. Register trades it for a per-host API to
 
 Register machines, not sessions. Cloud agents, CI runners, and scratch VMs should not register; each would leave a dead mirror.
 
-Rerunning register is the recovery for anything that went wrong. Using throughline from the agent's side, including remote search, `mem://@host` URIs, and `unregister`, is covered in continuity's [throughline guide](https://github.com/lazypower/continuity/blob/main/docs/guides/throughline.md).
+Rerunning register is the recovery for anything that went wrong. Using throughline from the agent's side, including remote search, `mem://@host` URIs, and `unregister`, is covered in continuity's [throughline guide](https://github.com/lazypower/continuity/blob/main/docs/guides/cross-host-search.md).
 
 ## Operate
 
