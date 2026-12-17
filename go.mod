@@ -1,6 +1,6 @@
 module github.com/lazypower/throughline
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/lazypower/continuity v0.11.1-0.20261211060621-b0cee02b09ac
