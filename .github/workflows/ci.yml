@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Canonical-formatting gate. Reads source only, so it fails fast and on its
+  # own line. Fix locally with: gofmt -w .
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt: the following files are not canonically formatted. Run 'gofmt -w .':"
+            echo "$unformatted"
+            exit 1
+          fi
+
+  # The same gate as local development: vet, golangci-lint, race tests, and
+  # the e2e suite, which builds real continuity and throughline binaries and
+  # drives the multi-host scenario. devbox.json is the toolchain authority.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jetify-com/devbox-install-action@v0.13.0
+        with:
+          enable-cache: true
+
+      # e2e downloads the model2vec model (about 32 MB) to the user cache
+      # directory on first run.
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/throughline-e2e
+          key: model2vec-${{ hashFiles('go.sum') }}
+          restore-keys: model2vec-
+
+      - name: devbox run check
+        run: devbox run check
+
+  # Builds the container image for both release platforms without pushing,
+  # so a Containerfile change that breaks the release fails here first.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: false

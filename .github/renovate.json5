@@ -1,0 +1,99 @@
+// Dependency update policy, owned by Renovate.
+//
+// Minor, patch and lockfile updates merge automatically through GitHub
+// auto-merge once every required check on main passes. Major updates wait
+// for a human. New releases sit out a 3-day cooldown so a compromised or
+// yanked publish can be caught upstream; security fixes skip it.
+//
+// github.com/lazypower/continuity is the wire contract, not an ordinary
+// dependency: a contract change lands there first and this repo bumps it
+// deliberately, so Renovate leaves it alone.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  labels: ['dependencies'],
+
+  minimumReleaseAge: '3 days',
+  internalChecksFilter: 'strict',
+
+  platformAutomerge: true,
+  automergeType: 'pr',
+  automergeStrategy: 'merge-commit',
+
+  postUpdateOptions: ['gomodTidy', 'gomodUpdateImportPaths'],
+
+  lockFileMaintenance: {
+    enabled: true,
+    automerge: true,
+  },
+
+  vulnerabilityAlerts: {
+    labels: ['security'],
+    automerge: true,
+  },
+  osvVulnerabilityAlerts: true,
+
+  packageRules: [
+    {
+      matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      automerge: true,
+    },
+    {
+      matchUpdateTypes: ['major'],
+      automerge: false,
+      addLabels: ['needs-human'],
+    },
+    {
+      matchManagers: ['gomod'],
+      matchDepNames: ['github.com/lazypower/continuity'],
+      enabled: false,
+    },
+    {
+      // config:recommended skips indirect modules; transitive CVEs land there.
+      matchManagers: ['gomod'],
+      matchDepTypes: ['indirect'],
+      enabled: true,
+    },
+    {
+      matchManagers: ['gomod'],
+      matchDepTypes: ['indirect'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
+      matchManagers: ['gomod'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'go modules',
+    },
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'github actions',
+    },
+    {
+      // go.mod's go directive is the Go authority for CI; devbox pins it for
+      // local development. They move as one change.
+      matchManagers: ['gomod'],
+      matchDepTypes: ['golang'],
+      matchDepNames: ['go'],
+      rangeStrategy: 'bump',
+    },
+    {
+      matchManagers: ['gomod', 'devbox'],
+      matchDepNames: ['go'],
+      groupName: 'go toolchain',
+    },
+  ],
+
+  // Tools run as `go run <module>/cmd/<tool>@<version>` in workflows. Mark
+  // each with a `# renovate: datasource=go depName=<module>` comment.
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/[^/]+\\.ya?ml$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+run: go run \\S+@(?<currentValue>v[^\\s]+)',
+      ],
+    },
+  ],
+}
