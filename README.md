@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/throughline.jpg" alt="throughline" width="720" />
+</p>
+
 <h1 align="center">throughline</h1>
 
 <p align="center">
