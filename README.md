@@ -23,7 +23,7 @@ continuity gives an agent memory on one machine. throughline lets the agent on y
 
 Each registered host pushes its live memories and session transcripts to throughline, which keeps a read-only mirror per host. When an agent searches, continuity appends hits from the other hosts after its local results, labeled with the host they came from. throughline never writes back to a host, and each host's local database stays the only authority over its own memories.
 
-It serves one person's machines on a trusted network. It is not multi-user, and every registered host can read every other host's memories and transcripts. Read [DESIGN.md](DESIGN.md) for the model and [docs/hardening.md](docs/hardening.md) before exposing the port.
+It serves one person's machines on a trusted network. It is not multi-user, and every registered host can read every other host's memories and transcripts. Read [docs/data-flow.md](docs/data-flow.md) for what each host sends and who can read it, [DESIGN.md](DESIGN.md) for the model, and [docs/hardening.md](docs/hardening.md) before exposing the port.
 
 ## Install
 
@@ -134,6 +134,7 @@ Release notes say when a release needs a newer continuity on the hosts.
 | | |
 |---|---|
 | [DESIGN.md](DESIGN.md) | What throughline is, how reconcile and search work, security model |
+| [docs/data-flow.md](docs/data-flow.md) | What hosts send, what the server stores, who can read it, how it is removed |
 | [docs/hardening.md](docs/hardening.md) | Secure defaults, systemd sandbox, firewall, TLS, accepted risks |
 | [docs/spec/](docs/spec/) | Wire contract, lifecycle, what the agent sees |
 | [docs/adr/](docs/adr/) | Decisions and the alternatives they rejected |

@@ -119,5 +119,6 @@ Throughline complements continuity. Where it runs and which machines register ar
 - [spec/contract.md](docs/spec/contract.md): endpoints, secure defaults, and the changes continuity needs.
 - [spec/lifecycle.md](docs/spec/lifecycle.md): credentials, register steps, lifecycle table, admin commands.
 - [spec/agent-orientation.md](docs/spec/agent-orientation.md): the SessionStart block, search output, `show`, and host-qualified URIs.
+- [data-flow.md](docs/data-flow.md): what each host sends, what the server stores, who can read it, and what removal deletes.
 - [hardening.md](docs/hardening.md): secure defaults, five-minute operator steps, accepted risks.
 - [roadmap.md](docs/roadmap.md): ideas, not commitments.

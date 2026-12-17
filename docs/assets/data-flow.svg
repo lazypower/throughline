@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-labelledby="title desc">
+  <title id="title">What moves between continuity hosts and throughline</title>
+  <desc id="desc">Three columns. On the left, host A pushes to the throughline server in the middle: its live memories, sent as a manifest and then only the bodies that changed, and its Claude Code session transcripts, upload only. Its continuity config, API token, and its observations, local vectors, tags and usage counts, retracted memories, and project paths stay on host A. The server keeps one mirror per host with a vector per memory, one transcript file per session, and a hosts table holding each hostname and a hash of its API token. On the right, host B sends the text of a search query, plus show and transcript requests. The server searches every mirror except host B's and replies with hits and full memories, and with transcript files that host B caches outside its database. A crossed-out edge from the server to host B's SQLite database marks that the server never writes into a host's database. Every registered host plays both roles.</desc>
+
+  <style>
+    :root {
+      --ink: #1c1c1c;
+      --muted: #5c6370;
+      --line: #9aa2af;
+      --fill: #ffffff;
+      --accent: #2f6f4f;
+      --accent-fill: #eaf4ee;
+      --store: #3c5a86;
+      --store-fill: #e9eff8;
+      --warn: #a33a3a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #e6e6e6;
+        --muted: #a0a8b4;
+        --line: #6b7583;
+        --fill: #1a1c20;
+        --accent: #7fc79d;
+        --accent-fill: #1e2a24;
+        --store: #8fb0dd;
+        --store-fill: #1c2430;
+        --warn: #e08a8a;
+      }
+    }
+    .box { fill: var(--fill); stroke: var(--line); stroke-width: 1.5; rx: 6; }
+    .box-accent { fill: var(--accent-fill); stroke: var(--accent); stroke-width: 1.5; rx: 6; }
+    .box-store { fill: var(--store-fill); stroke: var(--store); stroke-width: 1.5; rx: 6; }
+    .t { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+    .t-title { font-size: 14px; font-weight: 600; }
+    .t-label { font-size: 12.5px; font-weight: 600; }
+    .t-sub { font-size: 11.5px; fill: var(--muted); }
+    .t-edge { font-size: 11px; fill: var(--muted); }
+    .t-warn { font-size: 11px; fill: var(--warn); font-weight: 600; }
+    .edge { stroke: var(--line); stroke-width: 1.5; fill: none; }
+    .edge-accent { stroke: var(--accent); stroke-width: 1.75; fill: none; }
+    .edge-store { stroke: var(--store); stroke-width: 1.75; fill: none; }
+    .edge-warn { stroke: var(--warn); stroke-width: 1.75; fill: none; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+
+  <defs>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arrow-store" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--store)"/>
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warn)"/>
+    </marker>
+  </defs>
+
+  <text class="t t-title" x="400" y="30" text-anchor="middle">What moves between hosts and throughline</text>
+
+  <!-- Host A: pushing -->
+  <rect class="box-accent" x="20" y="50" width="180" height="340"/>
+  <text class="t t-title" x="110" y="76" text-anchor="middle">Host A</text>
+  <text class="t t-sub" x="110" y="94" text-anchor="middle">continuity, pushing</text>
+
+  <rect class="box-store" x="36" y="110" width="148" height="56"/>
+  <text class="t t-label" x="110" y="133" text-anchor="middle">SQLite database</text>
+  <text class="t t-sub" x="110" y="152" text-anchor="middle">live memories</text>
+
+  <rect class="box-store" x="36" y="190" width="148" height="56"/>
+  <text class="t t-label" x="110" y="213" text-anchor="middle">Claude Code</text>
+  <text class="t t-sub" x="110" y="232" text-anchor="middle">session transcripts</text>
+
+  <rect class="box dash" x="36" y="270" width="148" height="104"/>
+  <text class="t t-label" x="110" y="291" text-anchor="middle">Stays on this host</text>
+  <text class="t t-sub" x="110" y="311" text-anchor="middle">config and observations</text>
+  <text class="t t-sub" x="110" y="328" text-anchor="middle">local vectors, tags</text>
+  <text class="t t-sub" x="110" y="345" text-anchor="middle">retracted memories</text>
+  <text class="t t-sub" x="110" y="362" text-anchor="middle">project paths</text>
+
+  <!-- throughline server -->
+  <rect class="box" x="310" y="50" width="180" height="340"/>
+  <text class="t t-title" x="400" y="76" text-anchor="middle">throughline serve</text>
+  <text class="t t-sub" x="400" y="94" text-anchor="middle">one data directory</text>
+
+  <rect class="box-store" x="326" y="110" width="148" height="56"/>
+  <text class="t t-label" x="400" y="133" text-anchor="middle">mirror per host</text>
+  <text class="t t-sub" x="400" y="152" text-anchor="middle">memories + vectors</text>
+
+  <rect class="box-store" x="326" y="190" width="148" height="56"/>
+  <text class="t t-label" x="400" y="213" text-anchor="middle">transcripts/</text>
+  <text class="t t-sub" x="400" y="232" text-anchor="middle">one file per session</text>
+
+  <rect class="box-store" x="326" y="270" width="148" height="56"/>
+  <text class="t t-label" x="400" y="293" text-anchor="middle">hosts</text>
+  <text class="t t-sub" x="400" y="312" text-anchor="middle">hostname, token hash</text>
+
+  <text class="t t-sub" x="400" y="350" text-anchor="middle">searches every mirror</text>
+  <text class="t t-sub" x="400" y="367" text-anchor="middle">except the caller's</text>
+
+  <!-- Host B: searching -->
+  <rect class="box-accent" x="600" y="50" width="180" height="340"/>
+  <text class="t t-title" x="690" y="76" text-anchor="middle">Host B</text>
+  <text class="t t-sub" x="690" y="94" text-anchor="middle">continuity, searching</text>
+
+  <rect class="box" x="616" y="110" width="148" height="56"/>
+  <text class="t t-label" x="690" y="133" text-anchor="middle">search, show</text>
+  <text class="t t-sub" x="690" y="152" text-anchor="middle">CLI, MCP, web UI</text>
+
+  <rect class="box" x="616" y="190" width="148" height="56"/>
+  <text class="t t-label" x="690" y="213" text-anchor="middle">transcript cache</text>
+  <text class="t t-sub" x="690" y="232" text-anchor="middle">files, not the database</text>
+
+  <rect class="box-store" x="616" y="270" width="148" height="56"/>
+  <text class="t t-label" x="690" y="293" text-anchor="middle">SQLite database</text>
+  <text class="t t-sub" x="690" y="312" text-anchor="middle">its own memories only</text>
+
+  <!-- Host A to server: memories -->
+  <path class="edge-accent" d="M 184 138 L 324 138" marker-end="url(#arrow-accent)"/>
+  <text class="t t-edge" x="255" y="130" text-anchor="middle">live memories</text>
+  <text class="t t-edge" x="255" y="154" text-anchor="middle">changed ones only</text>
+
+  <!-- Host A to server: transcripts -->
+  <path class="edge-accent" d="M 184 218 L 324 218" marker-end="url(#arrow-accent)"/>
+  <text class="t t-edge" x="255" y="210" text-anchor="middle">transcripts</text>
+  <text class="t t-edge" x="255" y="234" text-anchor="middle">upload only</text>
+
+  <!-- Host B to server: query -->
+  <path class="edge-accent" d="M 616 126 L 476 126" marker-end="url(#arrow-accent)"/>
+  <text class="t t-edge" x="545" y="119" text-anchor="middle">query text</text>
+
+  <!-- server to Host B: results -->
+  <path class="edge-store dash" d="M 474 150 L 614 150" marker-end="url(#arrow-store)"/>
+  <text class="t t-edge" x="545" y="166" text-anchor="middle">hits, memories</text>
+
+  <!-- server to Host B: transcripts -->
+  <path class="edge-store dash" d="M 474 218 L 614 218" marker-end="url(#arrow-store)"/>
+  <text class="t t-edge" x="545" y="210" text-anchor="middle">transcripts</text>
+  <text class="t t-edge" x="545" y="234" text-anchor="middle">on request</text>
+
+  <!-- never written back -->
+  <path class="edge-warn dash" d="M 474 298 L 614 298" marker-end="url(#arrow-warn)"/>
+  <path class="edge-warn" d="M 537 290 L 553 306 M 553 290 L 537 306"/>
+  <text class="t t-warn" x="545" y="282" text-anchor="middle">never written back</text>
+
+  <text class="t t-sub" x="400" y="420" text-anchor="middle">Every registered host plays both roles: it pushes its own memories and transcripts, and searches the others.</text>
+  <text class="t t-sub" x="400" y="440" text-anchor="middle">Dashed arrows are replies. Nothing from throughline enters a host's database.</text>
+</svg>
