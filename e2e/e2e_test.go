@@ -56,8 +56,11 @@ func TestTwoHosts(t *testing.T) {
 				t.Fatalf("status lacks %s:\n%s", want, status)
 			}
 		}
-		if strings.Contains(status, " 0 ") {
-			t.Errorf("a mirror is empty:\n%s", status)
+		for _, line := range strings.Split(status, "\n") {
+			// HOST HOST_ID DATE TIME MEMORIES TRANSCRIPTS TOKEN
+			if f := strings.Fields(line); len(f) == 7 && f[4] == "0" {
+				t.Errorf("a mirror is empty:\n%s", status)
+			}
 		}
 	})
 

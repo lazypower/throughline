@@ -157,7 +157,7 @@ func TestAdmin(t *testing.T) {
 		}
 	})
 
-	step("forget by label: mirror and token gone, transcripts stay", func(t *testing.T) {
+	step("forget by label: mirror, token, and transcripts gone", func(t *testing.T) {
 		a.register(tl)
 		token := a.apiToken()
 		tl.admin("forget", "alpha")
@@ -167,8 +167,8 @@ func TestAdmin(t *testing.T) {
 		if code := tl.callWithToken(token); code != 401 {
 			t.Errorf("forgotten host's token = %d, want 401", code)
 		}
-		if _, err := os.Stat(filepath.Join(tl.dataDir, "transcripts", sessionAdmin+".jsonl")); err != nil {
-			t.Errorf("forget deleted the transcript: %v", err)
+		if _, err := os.Stat(filepath.Join(tl.dataDir, "transcripts", sessionAdmin+".jsonl")); !os.IsNotExist(err) {
+			t.Errorf("forget left the transcript: %v", err)
 		}
 		if strings.Contains(tl.admin("status"), "alpha") {
 			t.Error("status still lists alpha")

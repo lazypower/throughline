@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"hash/fnv"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -358,7 +359,7 @@ func TestTranscriptOwnership(t *testing.T) {
 		t.Errorf("owner re-upload: %v", err)
 	}
 
-	file, err := f.m.OpenTranscript(sess1)
+	file, err := f.m.OpenTranscript(ctx, sess1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +373,7 @@ func TestTranscriptOwnership(t *testing.T) {
 		t.Errorf("transcript = %q", b)
 	}
 
-	if _, err := f.m.OpenTranscript("../../etc/passwd"); err == nil {
+	if _, err := f.m.OpenTranscript(ctx, "../../etc/passwd"); err == nil {
 		t.Error("OpenTranscript accepted a path")
 	}
 	if err := f.m.PutTranscript(ctx, hostA, "../x", strings.NewReader("x")); err == nil {
@@ -445,5 +446,213 @@ func TestHostDetail(t *testing.T) {
 
 	if d, err := f.m.HostDetail(ctx, hostC, 5); err != nil || len(d.Categories) != 0 || d.Transcripts != 0 {
 		t.Errorf("unknown host = %+v, %v", d, err)
+	}
+}
+
+const (
+	sess2 = "7b1f3c8d-2e4a-4d5b-9c6e-0a1b2c3d4e5f"
+	sess3 = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+)
+
+func (f *fixture) put(t *testing.T, hostID, sessionID, body string) {
+	t.Helper()
+	if err := f.m.PutTranscript(context.Background(), hostID, sessionID, strings.NewReader(body)); err != nil {
+		t.Fatalf("PutTranscript(%s): %v", sessionID, err)
+	}
+}
+
+func (f *fixture) transcriptFiles(t *testing.T) []string {
+	t.Helper()
+	entries, err := os.ReadDir(f.trans)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
+
+func (f *fixture) transcriptRows(t *testing.T) int {
+	t.Helper()
+	var n int
+	if err := f.m.db.QueryRow(`SELECT COUNT(*) FROM transcripts`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestForgetDeletesOwnedTranscripts(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	f.register(t, hostB, "laptop")
+	f.put(t, hostA, sess1, "one")
+	f.put(t, hostA, sess2, "two")
+	f.put(t, hostB, sess3, "three")
+
+	h, err := f.m.Forget(ctx, hostA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.Transcripts != 2 {
+		t.Errorf("Forget reported %d transcripts, want 2", h.Transcripts)
+	}
+	if got := f.transcriptFiles(t); len(got) != 1 || got[0] != sess3+".jsonl" {
+		t.Errorf("files after forget = %v, want only B's", got)
+	}
+	if n := f.transcriptRows(t); n != 1 {
+		t.Errorf("rows after forget = %d, want 1", n)
+	}
+	if _, err := f.m.OpenTranscript(ctx, sess1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("OpenTranscript after forget = %v, want ErrNotFound", err)
+	}
+}
+
+func TestForgetToleratesMissingFile(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	f.put(t, hostA, sess1, "one")
+	if err := os.Remove(f.m.transcriptPath(sess1)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.Forget(ctx, hostA); err != nil {
+		t.Fatalf("Forget with a missing file: %v", err)
+	}
+	if n := f.transcriptRows(t); n != 0 {
+		t.Errorf("rows after forget = %d", n)
+	}
+}
+
+func TestOpenTranscriptRequiresRow(t *testing.T) {
+	f := newFixture(t)
+	if err := os.WriteFile(f.m.transcriptPath(sess1), []byte("orphan"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.OpenTranscript(context.Background(), sess1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("OpenTranscript of an orphan file = %v, want ErrNotFound", err)
+	}
+}
+
+func TestOpenTranscriptDropsRowForMissingFile(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	f.put(t, hostA, sess1, "one")
+	manifest := throughline.TranscriptManifest{sess1: 3}
+	if need, _ := f.m.TranscriptsNeeded(ctx, hostA, manifest); len(need) != 0 {
+		t.Fatalf("before: need = %v", need)
+	}
+	if err := os.Remove(f.m.transcriptPath(sess1)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.OpenTranscript(ctx, sess1); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("OpenTranscript = %v, want ErrNotFound", err)
+	}
+	if n := f.transcriptRows(t); n != 0 {
+		t.Errorf("row survived a missing file: %d", n)
+	}
+	if need, _ := f.m.TranscriptsNeeded(ctx, hostA, manifest); len(need) != 1 || need[0] != sess1 {
+		t.Errorf("after: need = %v, want [%s]", need, sess1)
+	}
+}
+
+// forgetOnRead calls forget the first time it is read, as a separate
+// `throughline forget` process would while an upload is arriving.
+type forgetOnRead struct {
+	forget func()
+	r      io.Reader
+	done   bool
+}
+
+func (r *forgetOnRead) Read(p []byte) (int, error) {
+	if !r.done {
+		r.done = true
+		r.forget()
+	}
+	return r.r.Read(p)
+}
+
+func TestUploadRefusedForForgottenHost(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	body := &forgetOnRead{r: strings.NewReader("late"), forget: func() {
+		if _, err := f.m.Forget(ctx, hostA); err != nil {
+			t.Error(err)
+		}
+	}}
+	if err := f.m.PutTranscript(ctx, hostA, sess1, body); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("PutTranscript = %v, want ErrUnauthorized", err)
+	}
+	if n := f.transcriptRows(t); n != 0 {
+		t.Errorf("rows = %d, want 0", n)
+	}
+	if got := f.transcriptFiles(t); len(got) != 0 {
+		t.Errorf("files left behind: %v", got)
+	}
+}
+
+func TestSweep(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.register(t, hostA, "workstation")
+	f.put(t, hostA, sess1, "valid")  // valid pair
+	f.put(t, hostA, sess2, "nofile") // row with no file
+	if err := os.Remove(f.m.transcriptPath(sess2)); err != nil {
+		t.Fatal(err)
+	}
+	// Row plus file owned by a host that is not registered.
+	if _, err := f.m.db.Exec(`INSERT INTO transcripts (session_id, owner, size, uploaded_at) VALUES (?, ?, 5, ?)`,
+		sess3, hostC, f.m.timestamp()); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		sess3 + ".jsonl": "ghost",
+		"orphan.jsonl":   "orphan",
+		".upload-x":      "temp",
+	} {
+		if err := os.WriteFile(filepath.Join(f.trans, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	rep, err := f.m.Sweep(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (SweepReport{Files: 2, Rows: 1, Foreign: 1}); rep != want {
+		t.Errorf("Sweep = %+v, want %+v", rep, want)
+	}
+	if got := f.transcriptFiles(t); len(got) != 1 || got[0] != sess1+".jsonl" {
+		t.Errorf("files after sweep = %v", got)
+	}
+	if n := f.transcriptRows(t); n != 1 {
+		t.Errorf("rows after sweep = %d, want 1", n)
+	}
+	rep, err = f.m.Sweep(ctx)
+	if err != nil || rep != (SweepReport{}) {
+		t.Errorf("second Sweep = %+v, %v; want zero", rep, err)
+	}
+}
+
+func TestHostsCountTranscripts(t *testing.T) {
+	f := newFixture(t)
+	f.register(t, hostA, "workstation")
+	f.register(t, hostB, "laptop")
+	f.put(t, hostA, sess1, "one")
+	f.put(t, hostA, sess2, "two")
+	hosts, err := f.m.Hosts(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, h := range hosts {
+		got[h.HostID] = h.Transcripts
+	}
+	if got[hostA] != 2 || got[hostB] != 0 {
+		t.Errorf("transcript counts = %v", got)
 	}
 }
