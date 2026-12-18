@@ -16,7 +16,7 @@ continuity's RFC lists multi-device sync as a non-goal to keep each host simple 
 - Replication is one-way. Throughline keeps one mirror per host and never writes into a host's database.
 - Remote hits are read at query time and never stored locally.
 - Retraction is per host. A retraction on host A says nothing about host B; disagreement across hosts is expected and visible, labeled by host and last-seen time.
-- Throughline holds each host's current memories only, with no event history. Transcripts are the exception: they are upload only, so pruning on a host leaves throughline's copy.
+- Throughline holds each host's current memories only, with no event history. Transcripts are the exception: they are upload only, so pruning on a host leaves throughline's copy. `forget` deletes them ([ADR-008](ADR-008-forget-removes-everything.md)).
 - There is no subject or scope field. Origin host plus content is enough for the agent to judge relevance.
 
 ## Alternatives considered

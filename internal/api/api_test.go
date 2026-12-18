@@ -398,3 +398,45 @@ func TestNoSecretsInLogsOrData(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTranscriptGoneAfterForget(t *testing.T) {
+	h := newHarness(t)
+	a := h.register(hostA, "workstation")
+	b := h.register(hostB, "laptop")
+	if status, body := h.do("PUT", throughline.PathTranscripts+sess1, a, strings.NewReader("original")); status != http.StatusNoContent {
+		t.Fatalf("upload = %d %s", status, body)
+	}
+	if status, _ := h.do("GET", throughline.PathTranscripts+sess1, b, nil); status != http.StatusOK {
+		t.Fatalf("GET before forget = %d", status)
+	}
+
+	// Forget runs in the admin process, which opens its own handle.
+	ctx := context.Background()
+	admin, err := mirror.Open(ctx, h.dir.DatabasePath(), h.dir.TranscriptsPath(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close()
+	if _, err := admin.Forget(ctx, hostA); err != nil {
+		t.Fatal(err)
+	}
+
+	if status, _ := h.do("GET", throughline.PathTranscripts+sess1, b, nil); status != http.StatusNotFound {
+		t.Errorf("GET after forget = %d, want 404", status)
+	}
+	if status, _ := h.do("PUT", throughline.PathTranscripts+sess1, a, strings.NewReader("again")); status != http.StatusUnauthorized {
+		t.Errorf("PUT with the forgotten host's token = %d, want 401", status)
+	}
+}
+
+func TestOrphanFileNotServed(t *testing.T) {
+	h := newHarness(t)
+	a := h.register(hostA, "workstation")
+	path := filepath.Join(h.dir.TranscriptsPath(), sess1+".jsonl")
+	if err := os.WriteFile(path, []byte("orphan"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if status, body := h.do("GET", throughline.PathTranscripts+sess1, a, nil); status != http.StatusNotFound {
+		t.Errorf("GET of a file with no row = %d %q, want 404", status, body)
+	}
+}

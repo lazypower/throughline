@@ -214,7 +214,7 @@ func (a *api) getTranscript(w http.ResponseWriter, r *http.Request, _ string) {
 		a.writeError(w, http.StatusBadRequest, "invalid session_id")
 		return
 	}
-	f, err := a.mirror.OpenTranscript(id)
+	f, err := a.mirror.OpenTranscript(r.Context(), id)
 	if err != nil {
 		a.fail(w, r, err)
 		return
