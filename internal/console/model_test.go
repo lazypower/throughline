@@ -82,7 +82,7 @@ func newTestModel(t *testing.T, searchable bool) (*model, *fakeStore, *fakeEnrol
 	t.Helper()
 	store := &fakeStore{hosts: []mirror.Host{
 		{HostID: "3f2b8c1e-9a4d-4e6f-8b21-7c5d0e9f1a23", Hostname: "workstation", Label: "workstation",
-			RegisteredAt: now.Add(-72 * time.Hour), LastSeen: now.Add(-5 * time.Minute), Memories: 865},
+			RegisteredAt: now.Add(-72 * time.Hour), LastSeen: now.Add(-5 * time.Minute), Memories: 865, Transcripts: 12},
 		{HostID: "a71c04d2-5e8b-4f39-9c62-1d8e7b3a5f40", Hostname: "laptop", Label: "laptop",
 			RegisteredAt: now.Add(-48 * time.Hour), LastSeen: now.Add(-3 * time.Hour), Memories: 12},
 	}}
@@ -144,7 +144,7 @@ func TestHostsView(t *testing.T) {
 func TestRevokeAsksFirst(t *testing.T) {
 	m, store, _ := newTestModel(t, true)
 	press(m, "r")
-	if !strings.Contains(screen(m), "Revoke workstation?") {
+	if !strings.Contains(screen(m), "Revoke workstation? Its token stops working; its mirror stays searchable until you forget it.") {
 		t.Fatalf("no confirmation:\n%s", screen(m))
 	}
 	press(m, "n")
@@ -167,12 +167,15 @@ func TestRevokeAsksFirst(t *testing.T) {
 func TestForgetSaysItCannotBeUndone(t *testing.T) {
 	m, store, _ := newTestModel(t, true)
 	press(m, "f")
-	if s := screen(m); !strings.Contains(s, "can't be undone") || !strings.Contains(s, "865 memories") {
+	if s := screen(m); !strings.Contains(s, "Forget workstation, 865 memories and 12 transcripts? This can't be undone.") {
 		t.Fatalf("forget prompt:\n%s", s)
 	}
 	press(m, "y")
 	if len(store.forgot) != 1 || len(store.hosts) != 1 {
 		t.Fatalf("forgot %v, hosts left %d", store.forgot, len(store.hosts))
+	}
+	if s := screen(m); !strings.Contains(s, "Forgot workstation, 865 memories and 12 transcripts.") {
+		t.Errorf("forget notice:\n%s", s)
 	}
 	if s := stripANSI(screen(m)); strings.Contains(s, "▸ workstation") || strings.Contains(s, "  workstation  3f2b") || !strings.Contains(s, "▸ laptop") {
 		t.Errorf("after forget:\n%s", s)
