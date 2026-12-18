@@ -21,10 +21,13 @@ Registration, recovery, and admin commands. Companion to [DESIGN.md](../../DESIG
 | Event | What happens |
 |---|---|
 | Rerun register | Same `host_id`, new API token, old one invalid, mirror kept. Recovery from a botched registration is running it again. |
-| Host database wiped | New `host_id`; register again. The old mirror stays searchable, labeled with its last-seen time, until `throughline forget <host>`. |
+| Host database wiped | New `host_id`; register again. The old mirror and the transcripts it uploaded stay, labeled with its last-seen time, until `throughline forget <host>` on the old `host_id`. |
 | `throughline revoke <host>` | Invalidates that host's API token. Its mirror stays searchable until `forget`. |
 | Server disk lost | New enrollment token; each host registers again, and reconcile refills its mirror. Transcripts refill from hosts that still have them. |
-| `continuity unregister throughline` | Removes the config. Server data stays until `forget`. |
+| `throughline forget <host>` | Deletes the host's mirror, token, and every transcript it uploaded. A host that registers again refills its mirror and re-uploads its transcripts. |
+| `continuity unregister throughline` | Removes the config, then the transcript cache `~/.cache/continuity/transcripts/`. Local transcripts under `~/.claude/projects/` are never touched. Server data stays until `forget`. |
+| Transcript file deleted by hand on the server | Supported. The next download drops its index row and returns 404, and the owner uploads it again on its next reconcile if it still has the file. |
+| `throughline serve` starts | Sweeps the transcript directory before it listens: removes files with no index row, drops rows with no file, and deletes transcripts owned by hosts that are no longer registered. Logs the three counts. |
 | A 401 on any call | continuity treats it like an unreachable server, and `serve` logs that the host should register again. |
 
 ## Admin commands
@@ -33,7 +36,7 @@ Registration, recovery, and admin commands. Companion to [DESIGN.md](../../DESIG
 
 - **`status`**: each host with its last-seen time.
 - **`revoke <host>`**: invalidates that host's API token; its mirror stays searchable until `forget`.
-- **`forget <host>`**: deletes that host's mirror and token. Transcripts it uploaded stay; whether `forget` should delete them is an open question in DESIGN.md.
+- **`forget <host>`**: deletes that host's mirror, its token, and every transcript it uploaded, and prints the counts. Index rows are removed before files; a file that cannot be unlinked is reported and swept at the next `serve` start. `status` lists each host's memory and transcript counts.
 - **`token`**: prints the current enrollment token.
 - **`rotate-enrollment`**: replaces the enrollment token. Registered hosts keep working; only new registrations need the new token.
 - **`console`**: a full-screen terminal view of the same operations ([ADR-007](../adr/ADR-007-admin-console.md)): the hosts table, a detail pane per host, revoke, forget, and rotate-enrollment behind a confirmation, the enrollment token on request, and read-only search across every mirror. It refreshes every 2 seconds and works while `serve` runs. It needs a terminal; scripts use the commands above.

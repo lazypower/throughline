@@ -14,7 +14,7 @@ The app does these with no operator action. They are implementation requirements
 - **Path safety.** `session_id` must be a UUID before it touches the filesystem. Transcripts live under the data directory and nowhere else.
 - **No tokens in logs.** On first run, `serve` prints the registration command with the enrollment token only when its output is a terminal. Under systemd it logs that a token exists and to run `throughline token`.
 - **Quiet health check.** `GET /healthz` is the only unauthenticated endpoint and returns `ok` with no version or host detail.
-- **Client files.** continuity writes `~/.continuity/config.toml` 0600, as it already does, and warns at startup if the file is readable by group or others while it holds a token. Downloaded transcripts go to `~/.cache/continuity/transcripts/`, created 0700 with files 0600, and continuity checks that `source_session` is a UUID before using it as a filename, since another host supplies it.
+- **Client files.** continuity writes `~/.continuity/config.toml` 0600, as it already does, and warns at startup if the file is readable by group or others while it holds a token. Downloaded transcripts go to `~/.cache/continuity/transcripts/`, created 0700 with files 0600, and continuity checks that `source_session` is a UUID before using it as a filename, since another host supplies it. `continuity unregister throughline` removes that directory.
 
 ## Recommended
 
@@ -126,7 +126,7 @@ sudo -u throughline throughline rotate-enrollment --data-dir /var/lib/throughlin
 sudo -u throughline throughline status --data-dir /var/lib/throughline
 ```
 
-Revoke a host you don't recognize with `throughline revoke <host>`; remove a retired one with `throughline forget <host>`.
+Revoke a host you don't recognize with `throughline revoke <host>`; remove a retired one, with its mirror and every transcript it uploaded, with `throughline forget <host>`. `status` shows each host's memory and transcript counts.
 
 ## Optional: TLS
 
