@@ -510,6 +510,26 @@ func TestForgetDeletesOwnedTranscripts(t *testing.T) {
 	}
 }
 
+func TestForgetSkipsInvalidSessionID(t *testing.T) {
+	f := newFixture(t)
+	f.register(t, hostA, "workstation")
+	bad := "../victim"
+	victim := filepath.Join(f.trans, bad+".jsonl")
+	if err := os.WriteFile(victim, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.db.Exec(`INSERT INTO transcripts (session_id, owner, size, uploaded_at) VALUES (?, ?, 4, ?)`,
+		bad, hostA, f.m.timestamp()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.Forget(context.Background(), hostA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(victim); err != nil {
+		t.Errorf("file outside the transcripts dir was removed: %v", err)
+	}
+}
+
 func TestForgetToleratesMissingFile(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -635,6 +655,33 @@ func TestSweep(t *testing.T) {
 	rep, err = f.m.Sweep(ctx)
 	if err != nil || rep != (SweepReport{}) {
 		t.Errorf("second Sweep = %+v, %v; want zero", rep, err)
+	}
+}
+
+func TestSweepReportsUnlinkFailureAndContinues(t *testing.T) {
+	f := newFixture(t)
+	for _, name := range []string{"a.jsonl", "stuck.jsonl", "z.jsonl"} {
+		if err := os.WriteFile(filepath.Join(f.trans, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	errStuck := errors.New("stuck")
+	f.m.removeFile = func(path string) error {
+		if filepath.Base(path) == "stuck.jsonl" {
+			return errStuck
+		}
+		return os.Remove(path)
+	}
+
+	rep, err := f.m.Sweep(context.Background())
+	if !errors.Is(err, ErrUnlink) || !errors.Is(err, errStuck) {
+		t.Fatalf("Sweep error = %v, want ErrUnlink wrapping the cause", err)
+	}
+	if rep.Files != 3 {
+		t.Errorf("report = %+v, want 3 files counted", rep)
+	}
+	if got := f.transcriptFiles(t); len(got) != 1 || got[0] != "stuck.jsonl" {
+		t.Errorf("files after sweep = %v, want only stuck.jsonl", got)
 	}
 }
 

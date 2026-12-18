@@ -221,7 +221,9 @@ func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
 	h.Transcripts = len(sessions)
 	var firstErr error
 	for _, id := range sessions {
-		// Session IDs come from rows PutTranscript wrote after ValidSessionID.
+		if !throughline.ValidSessionID(id) {
+			continue
+		}
 		if err := os.Remove(m.transcriptPath(id)); err != nil && !errors.Is(err, fs.ErrNotExist) && firstErr == nil {
 			firstErr = fmt.Errorf("host forgotten; remove transcript %s: %w", id, err)
 		}

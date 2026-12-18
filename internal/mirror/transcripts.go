@@ -153,10 +153,16 @@ type SweepReport struct {
 	Foreign int // rows and files owned by a host that is not registered
 }
 
+// ErrUnlink marks a Sweep error from a file that could not be removed. The
+// sweep still did everything else; the stray file stays until the next one.
+var ErrUnlink = errors.New("remove transcript file")
+
 // Sweep makes the transcripts directory and the index agree: it removes files
 // that have no row (crash orphans, stale upload temps), rows that have no
 // file, and transcripts owned by hosts that are not registered. Only serve
-// calls it, at start, before it listens.
+// calls it, at start, before it listens. A file that cannot be removed does
+// not stop the sweep: the report is complete and the error wraps ErrUnlink.
+// Any other error means the sweep did not finish.
 func (m *Mirror) Sweep(ctx context.Context) (SweepReport, error) {
 	var rep SweepReport
 	// Take the commit lock so an in-flight upload's renamed file is not seen
@@ -253,13 +259,14 @@ func (m *Mirror) Sweep(ctx context.Context) (SweepReport, error) {
 	if err := tx.Commit(); err != nil {
 		return SweepReport{}, fmt.Errorf("sweep transcripts: %w", err)
 	}
+	var unlinkErrs []error
 	for _, name := range unlink {
 		// name came from ReadDir, so it has no separators.
-		if err := os.Remove(filepath.Join(m.transcriptsDir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return rep, fmt.Errorf("sweep transcripts: %w", err)
+		if err := m.removeFile(filepath.Join(m.transcriptsDir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			unlinkErrs = append(unlinkErrs, fmt.Errorf("sweep transcripts: %w %s: %w", ErrUnlink, name, err))
 		}
 	}
-	return rep, nil
+	return rep, errors.Join(unlinkErrs...)
 }
 
 // transcriptPath must only see a session_id that passed ValidSessionID.

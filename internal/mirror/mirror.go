@@ -66,6 +66,7 @@ type Mirror struct {
 	transcriptsDir string
 	embedder       embed.Embedder
 	now            func() time.Time
+	removeFile     func(string) error // os.Remove; replaced in tests
 
 	// transcriptCommit serializes the ownership check and rename that end an
 	// upload, so two hosts racing on a new session_id cannot both win.
@@ -95,7 +96,7 @@ func Open(ctx context.Context, dbPath, transcriptsDir string, embedder embed.Emb
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
-	m := &Mirror{db: db, transcriptsDir: transcriptsDir, embedder: embedder, now: time.Now}
+	m := &Mirror{db: db, transcriptsDir: transcriptsDir, embedder: embedder, now: time.Now, removeFile: os.Remove}
 	if embedder != nil {
 		if err := m.ensureEmbedderIdentity(ctx); err != nil {
 			db.Close()

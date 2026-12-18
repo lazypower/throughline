@@ -160,7 +160,10 @@ func serve(dataDir, listen string, stdout, stderr io.Writer) error {
 
 	swept, err := m.Sweep(ctx)
 	if err != nil {
-		return err
+		if !errors.Is(err, mirror.ErrUnlink) {
+			return err
+		}
+		log.Warn("sweep could not remove some transcript files", "error", err)
 	}
 	log.Info("swept transcripts", "orphan_files", swept.Files, "rows_without_files", swept.Rows, "forgotten_host_transcripts", swept.Foreign)
 

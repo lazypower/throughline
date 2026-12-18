@@ -27,7 +27,7 @@ Registration, recovery, and admin commands. Companion to [DESIGN.md](../../DESIG
 | `throughline forget <host>` | Deletes the host's mirror, token, and every transcript it uploaded. A host that registers again refills its mirror and re-uploads its transcripts. |
 | `continuity unregister throughline` | Removes the config, then the transcript cache `~/.cache/continuity/transcripts/`. Local transcripts under `~/.claude/projects/` are never touched. Server data stays until `forget`. |
 | Transcript file deleted by hand on the server | Supported. The next download drops its index row and returns 404, and the owner uploads it again on its next reconcile if it still has the file. |
-| `throughline serve` starts | Sweeps the transcript directory before it listens: removes files with no index row, drops rows with no file, and deletes transcripts owned by hosts that are no longer registered. Logs the three counts. |
+| `throughline serve` starts | Sweeps the transcript directory before it listens: removes files with no index row, drops rows with no file, and deletes transcripts owned by hosts that are no longer registered. Logs the three counts. A file it cannot remove is logged as a warning and does not stop startup; a directory or database error does. |
 | A 401 on any call | continuity treats it like an unreachable server, and `serve` logs that the host should register again. |
 
 ## Admin commands
