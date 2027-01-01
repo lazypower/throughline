@@ -175,7 +175,7 @@ func (m *model) hostsKey(k string) bool {
 			m.say(h.Label + "'s token is already revoked.")
 			return false
 		}
-		m.ask(fmt.Sprintf("Revoke %s? Its token stops working; its mirror stays searchable. y/N", h.Label), func() (string, error) {
+		m.ask(fmt.Sprintf("Revoke %s? Its token stops working; its mirror stays searchable until you forget it. y/N", h.Label), func() (string, error) {
 			got, err := m.store.Revoke(m.ctx, h.HostID)
 			return "Revoked " + got.Label + ". It can register again with the enrollment token.", err
 		})
@@ -183,9 +183,9 @@ func (m *model) hostsKey(k string) bool {
 		if !ok {
 			return false
 		}
-		m.ask(fmt.Sprintf("Forget %s and %s? This can't be undone. Transcripts it uploaded stay. y/N", h.Label, memories(h.Memories)), func() (string, error) {
+		m.ask(fmt.Sprintf("Forget %s, %s and %s? This can't be undone. y/N", h.Label, memories(h.Memories), transcripts(h.Transcripts)), func() (string, error) {
 			got, err := m.store.Forget(m.ctx, h.HostID)
-			return fmt.Sprintf("Forgot %s and %s.", got.Label, memories(got.Memories)), err
+			return fmt.Sprintf("Forgot %s, %s and %s.", got.Label, memories(got.Memories), transcripts(got.Transcripts)), err
 		})
 	case "t":
 		if m.token != "" {
@@ -572,6 +572,14 @@ func wrap(text string, width int) []string {
 		out = append(out, cur)
 	}
 	return out
+}
+
+// transcripts is "1 transcript" or "n transcripts".
+func transcripts(n int) string {
+	if n == 1 {
+		return "1 transcript"
+	}
+	return fmt.Sprintf("%d transcripts", n)
 }
 
 // memories is "1 memory" or "n memories".

@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"sort"
 	"time"
 
@@ -27,6 +29,7 @@ type Host struct {
 	LastSeen     time.Time
 	Revoked      bool
 	Memories     int
+	Transcripts  int // transcripts this host uploaded first
 }
 
 // Register issues a new API token for hostID, replacing any earlier one, and
@@ -94,7 +97,8 @@ func hashToken(token string) string {
 func (m *Mirror) Hosts(ctx context.Context) ([]Host, error) {
 	rows, err := m.db.QueryContext(ctx, `
 		SELECT h.host_id, h.hostname, h.registered_at, h.last_seen, h.token_hash IS NULL,
-			(SELECT COUNT(*) FROM memories WHERE memories.host_id = h.host_id)
+			(SELECT COUNT(*) FROM memories WHERE memories.host_id = h.host_id),
+			(SELECT COUNT(*) FROM transcripts WHERE transcripts.owner = h.host_id)
 		FROM hosts h`)
 	if err != nil {
 		return nil, fmt.Errorf("list hosts: %w", err)
@@ -105,7 +109,7 @@ func (m *Mirror) Hosts(ctx context.Context) ([]Host, error) {
 	for rows.Next() {
 		var h Host
 		var registered, seen string
-		if err := rows.Scan(&h.HostID, &h.Hostname, &registered, &seen, &h.Revoked, &h.Memories); err != nil {
+		if err := rows.Scan(&h.HostID, &h.Hostname, &registered, &seen, &h.Revoked, &h.Memories, &h.Transcripts); err != nil {
 			return nil, fmt.Errorf("scan host: %w", err)
 		}
 		h.RegisteredAt, h.LastSeen = parseTime(registered), parseTime(seen)
@@ -168,8 +172,10 @@ func (m *Mirror) Revoke(ctx context.Context, selector string) (Host, error) {
 	return h, nil
 }
 
-// Forget deletes a host, its token, and its mirror. Transcripts it uploaded
-// stay, still owned by its host_id.
+// Forget deletes a host, its token, its mirror, and every transcript it
+// uploaded. Rows go first, in one transaction; files are unlinked after it
+// commits. A file that cannot be unlinked is reported, and the next serve
+// start sweeps it.
 func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
 	h, err := m.FindHost(ctx, selector)
 	if err != nil {
@@ -180,8 +186,28 @@ func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
 		return Host{}, fmt.Errorf("forget host: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }() // no-op after Commit
+
+	rows, err := tx.QueryContext(ctx, `SELECT session_id FROM transcripts WHERE owner = ?`, h.HostID)
+	if err != nil {
+		return Host{}, fmt.Errorf("forget host: %w", err)
+	}
+	var sessions []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return Host{}, fmt.Errorf("forget host: %w", err)
+		}
+		sessions = append(sessions, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return Host{}, fmt.Errorf("forget host: %w", err)
+	}
+
 	for _, stmt := range []string{
 		`DELETE FROM memories WHERE host_id = ?`,
+		`DELETE FROM transcripts WHERE owner = ?`,
 		`DELETE FROM hosts WHERE host_id = ?`,
 	} {
 		if _, err := tx.ExecContext(ctx, stmt, h.HostID); err != nil {
@@ -191,7 +217,18 @@ func (m *Mirror) Forget(ctx context.Context, selector string) (Host, error) {
 	if err := tx.Commit(); err != nil {
 		return Host{}, fmt.Errorf("forget host: %w", err)
 	}
-	return h, nil
+
+	h.Transcripts = len(sessions)
+	var firstErr error
+	for _, id := range sessions {
+		if !throughline.ValidSessionID(id) {
+			continue
+		}
+		if err := os.Remove(m.transcriptPath(id)); err != nil && !errors.Is(err, fs.ErrNotExist) && firstErr == nil {
+			firstErr = fmt.Errorf("host forgotten; remove transcript %s: %w", id, err)
+		}
+	}
+	return h, firstErr
 }
 
 // HostDetail is what the admin console shows for one host beyond its row in

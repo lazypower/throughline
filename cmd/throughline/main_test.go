@@ -71,7 +71,12 @@ func TestAdminCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const session = "0d9e6f2a-4b7c-4c1e-a8f3-62b5d9e1c047"
+	if err := m.PutTranscript(ctx, "3f2b8c1e-9a4d-4e6f-8b21-7c5d0e9f1a23", session, strings.NewReader("hello")); err != nil {
+		t.Fatal(err)
+	}
 	m.Close()
+	transcript := filepath.Join(dir.TranscriptsPath(), session+".jsonl")
 
 	enrollment, _ := dir.EnrollmentToken()
 	out, err := runCmd(t, "token", "--data-dir", dataDir)
@@ -87,7 +92,7 @@ func TestAdminCommands(t *testing.T) {
 	}
 
 	out, err = runCmd(t, "status", "--data-dir", dataDir)
-	if err != nil || !strings.Contains(out, "workstation") || !strings.Contains(out, "active") {
+	if err != nil || !strings.Contains(out, "workstation") || !strings.Contains(out, "active") || !strings.Contains(out, "TRANSCRIPTS") {
 		t.Errorf("status = %q, %v", out, err)
 	}
 
@@ -107,8 +112,15 @@ func TestAdminCommands(t *testing.T) {
 	}
 
 	// Flags may follow the host.
-	if _, err := runCmd(t, "forget", "workstation", "--data-dir", dataDir); err != nil {
+	out, err = runCmd(t, "forget", "workstation", "--data-dir", dataDir)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(out, "0 memories and 1 transcript.") {
+		t.Errorf("forget output = %q", out)
+	}
+	if _, err := os.Stat(transcript); !os.IsNotExist(err) {
+		t.Errorf("transcript survived forget: %v", err)
 	}
 	if out, _ := runCmd(t, "status", "--data-dir", dataDir); !strings.Contains(out, "No hosts registered.") {
 		t.Errorf("status after forget = %q", out)

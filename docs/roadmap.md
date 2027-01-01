@@ -15,7 +15,7 @@ Goal: the user names the hosts they run Claude on, and an agent enrolls them all
 
 ## Operations
 
-- **`throughline status`** (`v1 candidate`). Per host: last-seen, mirror size, transcript storage used, token state. One command answers "is everything checking in?"
+- **`throughline status`** (`v1 candidate`). Per host: last-seen, memory and transcript counts, token state. Shipped; what remains is storage used. One command answers "is everything checking in?"
 - **Host version reporting** (`v1 candidate`). Reconcile sends the continuity version and embedder, and status shows skew across hosts. Version skew is the main long-term maintenance cost; reuse continuity's skew-detection pattern (`internal/hooks/skew_detect.go`), and have the server accept the previous contract version.
 - **Export** (`later`). `throughline export` writes one tarball of all mirrors and transcripts. It gives the user their data in one piece without reading the data directory.
 - **Transcript pruning by age** (`later`). Drop transcripts older than a set age. Only worth building if storage growth hurts.

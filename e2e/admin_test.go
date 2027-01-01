@@ -42,6 +42,7 @@ func TestAdmin(t *testing.T) {
 	a.writeTranscript(sessionAdmin, `{"type":"user","message":"admin"}`+"\n")
 	pool := a.remember("events", "billing-pool", "Sized the billing service Postgres connection pool to forty", sessionAdmin)
 	b.remember("events", "sourdough", "Fed the sourdough starter at a one to one ratio", "")
+	serverTranscript := filepath.Join(tl.dataDir, "transcripts", sessionAdmin+".jsonl")
 	poolQuery := "billing Postgres connection pool"
 	alphaSees := func(h *host) bool {
 		return contains(h.search(poolQuery).remoteURIs(), strings.Replace(pool, "mem://", "mem://@alpha/", 1))
@@ -157,7 +158,7 @@ func TestAdmin(t *testing.T) {
 		}
 	})
 
-	step("forget by label: mirror and token gone, transcripts stay", func(t *testing.T) {
+	step("forget by label: mirror, token, and transcripts gone", func(t *testing.T) {
 		a.register(tl)
 		token := a.apiToken()
 		tl.admin("forget", "alpha")
@@ -167,19 +168,37 @@ func TestAdmin(t *testing.T) {
 		if code := tl.callWithToken(token); code != 401 {
 			t.Errorf("forgotten host's token = %d, want 401", code)
 		}
-		if _, err := os.Stat(filepath.Join(tl.dataDir, "transcripts", sessionAdmin+".jsonl")); err != nil {
-			t.Errorf("forget deleted the transcript: %v", err)
+		if _, err := os.Stat(serverTranscript); !os.IsNotExist(err) {
+			t.Errorf("forget left the transcript: %v", err)
 		}
 		if strings.Contains(tl.admin("status"), "alpha") {
 			t.Error("status still lists alpha")
 		}
 	})
 
-	step("forgotten host registers again and its mirror refills", func(t *testing.T) {
+	step("forgotten host registers again and its mirror and transcript refill", func(t *testing.T) {
 		a.register(tl)
 		if !alphaSees(b) {
 			t.Error("A's mirror did not refill")
 		}
+		eventually(t, "the transcript to return", func() bool {
+			_, err := os.Stat(serverTranscript)
+			return err == nil
+		})
+	})
+
+	step("a transcript deleted by hand is dropped and uploaded again", func(t *testing.T) {
+		if err := os.Remove(serverTranscript); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := b.tryCLI("show", strings.Replace(pool, "mem://", "mem://@alpha/", 1), "--transcript"); err == nil {
+			t.Errorf("show --transcript read a deleted transcript: %s", out)
+		}
+		a.reconcile()
+		eventually(t, "the transcript to return", func() bool {
+			_, err := os.Stat(serverTranscript)
+			return err == nil
+		})
 	})
 
 	step("stale mirror is addressed by label", func(t *testing.T) {

@@ -47,11 +47,11 @@ That one exchange covers creates, updates, retractions, hard deletes, a host off
 
 ### Transcripts
 
-Same shape. continuity's `session_id` is Claude Code's, and Claude Code writes each transcript to `~/.claude/projects/<project>/<session_id>.jsonl`; one function resolves that path for both reconcile and `show`. The host sends `{session_id: size}`, throughline names the ones it lacks (or this host's own whose size changed), and the host uploads them. The first uploader owns each `session_id`.
+Same shape. continuity's `session_id` is Claude Code's, and Claude Code writes each transcript to `~/.claude/projects/<project>/<session_id>.jsonl`; one function resolves that path for both reconcile and `show`. The host sends `{session_id: size}`, throughline names the ones it lacks (or this host's own whose size changed), and the host uploads them. The first uploader owns each `session_id`, and the transcript index decides what is served: a file with no row is never sent.
 
 No migration: `mem_nodes.source_session` already holds the session id and is set on every new memory. Older memories carry no pointer or point at a pruned transcript; under best effort that is accepted, with no backfill.
 
-Upload only: pruning on the host leaves throughline's copy, and a transcript pruned before upload is gone. Transcripts are never indexed or searched. Retraction removes a memory from its mirror, but the transcript behind it keeps the text.
+Upload only: pruning on the host leaves throughline's copy, and a transcript pruned before upload is gone. `forget <host>` deletes every transcript that host uploaded, and `serve` sweeps orphan files and rows when it starts ([ADR-008](docs/adr/ADR-008-forget-removes-everything.md)). Transcripts are never indexed or searched. Retraction removes a memory from its mirror, but the transcript behind it keeps the text.
 
 ### Search
 
@@ -69,7 +69,7 @@ SessionStart makes no network call and injects no remote memories. When register
 continuity register throughline <url> <enrollment-token>
 ```
 
-Register creates the host's `host_id` if absent, trades the enrollment token for a per-host API token, saves the URL and API token only after the server confirms, and reconciles at once. Rerunning it is the recovery for anything that went wrong. `throughline revoke <host>` cuts off one host, `forget` deletes a mirror, and `rotate-enrollment` retires the enrollment token. A wiped host returns under a new `host_id`; a server that lost its disk issues a new enrollment token and every host registers again. Register machines, not sessions: ephemeral hosts would each leave a dead mirror. A host off the LAN runs local-only. Full table and commands: [spec/lifecycle.md](docs/spec/lifecycle.md).
+Register creates the host's `host_id` if absent, trades the enrollment token for a per-host API token, saves the URL and API token only after the server confirms, and reconciles at once. Rerunning it is the recovery for anything that went wrong. `throughline revoke <host>` cuts off one host's token, `forget` deletes everything that host pushed (mirror, token, transcripts), and `rotate-enrollment` retires the enrollment token. `continuity unregister throughline` also removes the host's transcript cache. A wiped host returns under a new `host_id`; a server that lost its disk issues a new enrollment token and every host registers again. Register machines, not sessions: ephemeral hosts would each leave a dead mirror. A host off the LAN runs local-only. Full table and commands: [spec/lifecycle.md](docs/spec/lifecycle.md).
 
 ## Security
 
@@ -104,7 +104,6 @@ Throughline complements continuity. Where it runs and which machines register ar
 ## Open questions
 
 1. A continuity database copied to a second machine carries the same `host_id`, and the two hosts overwrite one mirror. Rare enough to document rather than solve.
-2. Whether `forget <host>` also deletes the transcripts that host uploaded.
 
 ## Further reading
 
@@ -115,6 +114,7 @@ Throughline complements continuity. Where it runs and which machines register ar
 - [ADR-005: Scope and deployment](docs/adr/ADR-005-scope-and-deployment.md): one user, machines not sessions, home network, no throughline UI (amended by ADR-007).
 - [ADR-006: Export continuity's model2vec embedder](docs/adr/ADR-006-export-model2vec-embedder.md): one embedder, imported rather than copied.
 - [ADR-007: Admin console](docs/adr/ADR-007-admin-console.md): a terminal front end to the admin commands on the server's machine; amends ADR-005's "no throughline UI."
+- [ADR-008: Forget removes everything a host pushed](docs/adr/ADR-008-forget-removes-everything.md): forget deletes the host's transcripts, the index decides what is served, `serve` sweeps.
 - [spec/implementation-plan.md](docs/spec/implementation-plan.md): milestones, acceptance checks, and continuity-go risks.
 - [spec/contract.md](docs/spec/contract.md): endpoints, secure defaults, and the changes continuity needs.
 - [spec/lifecycle.md](docs/spec/lifecycle.md): credentials, register steps, lifecycle table, admin commands.

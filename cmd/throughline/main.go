@@ -35,7 +35,7 @@ commands:
   serve --listen <addr:port>   serve the API
   status                       list hosts with last-seen times
   revoke <host>                invalidate a host's API token; its mirror stays
-  forget <host>                delete a host and its mirror
+  forget <host>                delete a host, its mirror, and its transcripts
   token                        print the enrollment token
   rotate-enrollment            replace the enrollment token
   console                      interactive view of hosts, mirrors, and the token
@@ -158,6 +158,15 @@ func serve(dataDir, listen string, stdout, stderr io.Writer) error {
 	}
 	defer m.Close()
 
+	swept, err := m.Sweep(ctx)
+	if err != nil {
+		if !errors.Is(err, mirror.ErrUnlink) {
+			return err
+		}
+		log.Warn("sweep could not remove some transcript files", "error", err)
+	}
+	log.Info("swept transcripts", "orphan_files", swept.Files, "rows_without_files", swept.Rows, "forgotten_host_transcripts", swept.Foreign)
+
 	ln, err := net.Listen("tcp", listen)
 	if err != nil {
 		return err
@@ -243,13 +252,13 @@ func admin(cmd, dataDir, host string, stdout io.Writer) error {
 			return nil
 		}
 		tw := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-		fmt.Fprintln(tw, "HOST\tHOST_ID\tLAST SEEN\tMEMORIES\tTOKEN")
+		fmt.Fprintln(tw, "HOST\tHOST_ID\tLAST SEEN\tMEMORIES\tTRANSCRIPTS\tTOKEN")
 		for _, h := range hosts {
 			token := "active"
 			if h.Revoked {
 				token = "revoked"
 			}
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", h.Label, h.HostID, h.LastSeen.Local().Format(time.DateTime), h.Memories, token)
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%d\t%s\n", h.Label, h.HostID, h.LastSeen.Local().Format(time.DateTime), h.Memories, h.Transcripts, token)
 		}
 		return tw.Flush()
 	case "revoke":
@@ -263,7 +272,7 @@ func admin(cmd, dataDir, host string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(stdout, "Forgot %s (%s) and %s. Transcripts it uploaded remain.\n", h.Label, h.HostID, memories(h.Memories))
+		fmt.Fprintf(stdout, "Forgot %s (%s), %s and %s.\n", h.Label, h.HostID, memories(h.Memories), transcripts(h.Transcripts))
 	}
 	return nil
 }
@@ -300,4 +309,12 @@ func memories(n int) string {
 		return "1 memory"
 	}
 	return fmt.Sprintf("%d memories", n)
+}
+
+// transcripts is "1 transcript" or "n transcripts".
+func transcripts(n int) string {
+	if n == 1 {
+		return "1 transcript"
+	}
+	return fmt.Sprintf("%d transcripts", n)
 }

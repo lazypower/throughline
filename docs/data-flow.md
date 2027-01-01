@@ -11,7 +11,7 @@ What a registered host sends to throughline, what throughline keeps, who can rea
 - Every registered host can read every other registered host's memories and transcripts. There is no per-host or per-user restriction on reads.
 - Hosts push. Throughline never writes into a host's database.
 - Nothing is encrypted by throughline: not on disk and not on the wire. It speaks plain HTTP.
-- Throughline never deletes a transcript. Removing a host's mirror leaves its transcripts on the server.
+- `throughline forget <host>` deletes everything that host pushed: its mirror, its token, and every transcript it uploaded.
 
 ## What a host sends
 
@@ -33,7 +33,7 @@ Transcripts hold whatever the session saw, secrets included.
 
 - **Search hits** from every mirror except the caller's: host, host-qualified URI, category, L0 summary, source session, score, and the list of hosts searched with their last-seen times.
 - **Full memories** for `show`: all three tiers, update time, source session, and host.
-- **Transcripts** by session id, for `show --transcript`. The host saves them under `~/.cache/continuity/transcripts/` (directory 0700, files 0600). continuity never cleans that cache.
+- **Transcripts** by session id, for `show --transcript`. The host saves them under `~/.cache/continuity/transcripts/` (directory 0700, files 0600). continuity never prunes that cache; `continuity unregister throughline` removes it.
 
 None of this enters the host's database. Remote hits are shown, not stored.
 
@@ -85,15 +85,15 @@ The operator provides the rest: a listen address and firewall that keep the port
 |---|---|---|
 | A memory is edited on its host | Replaced on the next reconcile | Unchanged |
 | A memory is retracted, superseded, or deleted on its host | Dropped on the next reconcile | Unchanged; the transcript behind it still holds the text |
-| Claude Code deletes a transcript on its host | Unchanged | Kept. A transcript deleted before it was uploaded is gone |
-| `continuity unregister throughline` | Kept and still searchable. Unregister only removes the host's local config; it makes no call to the server | Kept |
+| Claude Code deletes a transcript on its host | Unchanged | Kept. Throughline mirrors what a host pushed, not what it still holds. A transcript deleted before it was uploaded is gone |
+| `continuity unregister throughline` | Kept and still searchable. Unregister makes no call to the server; it removes the host's local config and its transcript cache | Kept |
 | `throughline revoke <host>` | Kept and still searchable | Kept |
-| `throughline forget <host>` | Deleted, with the host's token hash | Kept, still owned by that `host_id` and downloadable by any registered host |
-| Host database wiped | The old mirror stays under the old `host_id` until `forget`; the host registers under a new one | Kept |
+| `throughline forget <host>` | Deleted, with the host's token hash | Deleted: every transcript the host uploaded first. A download returns 404 |
+| Host database wiped | The old mirror stays under the old `host_id` until `forget`; the host registers under a new one | Kept until `forget` on the old `host_id` |
 
 "Next reconcile" is at most 15 minutes away while the host's `serve` runs, and whenever `serve` next starts otherwise.
 
-Throughline has no command, endpoint, or console action that deletes a transcript. To remove one, delete its file under `transcripts/`. Its row stays in the transcript index, so the owning host is not asked to upload it again unless the file's size changes, and a download returns 404. Copies other hosts already fetched stay in their `~/.cache/continuity/transcripts/`; nothing on the server reaches them.
+A transcript file deleted by hand under `transcripts/` is supported. The next download drops its index row and returns 404, and the owning host uploads it again on its next reconcile if it still has the file. `serve` also checks the directory when it starts: it removes files with no index row, drops rows with no file, and deletes transcripts owned by hosts that are no longer registered, and it logs the counts. To remove a transcript for good, remove it on its host first. Copies other hosts already fetched stay in their `~/.cache/continuity/transcripts/`; nothing on the server reaches them.
 
 ## What never leaves a host
 
